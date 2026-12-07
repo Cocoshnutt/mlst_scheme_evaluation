@@ -5,8 +5,9 @@ scheme archives, generated caches, or lock file. This is a Marimo-based MLST
 and cgMLST scheme evaluator. It extracts a selected archive, calculates
 scheme-wide and per-locus FASTA metrics, caches expensive static analysis, and
 renders intrinsic results in `notebooks/intrinsic.py`. The separate
-`notebooks/functional.py` application validates Phase 2 representative-genome
-manifests but does not yet run genome-dependent analyses.
+`notebooks/functional.py` application submits and validates Phase 2 assembly
+datasets, runs MiST or chewBBACA or imports native chewBBACA calls, compares
+and validates retained runs, and exports one analysis archive.
 
 ## Fast context bootstrap
 
@@ -36,6 +37,7 @@ rg -n '^(class |def |async def |[A-Z][A-Z0-9_]+\s*=|__all__|@app\.cell)' \
   scheme/overview.py \
   scheme/fasta.py scheme/sequence.py scheme/selection.py \
   scheme/resources.py scheme/static_analysis.py functional/manifest.py \
+  functional/cache.py functional/dataset.py functional/provision.py \
   notebooks/intrinsic.py notebooks/functional.py
 ```
 
@@ -57,10 +59,19 @@ rg -n '^(class |def |async def |[A-Z][A-Z0-9_]+\s*=|__all__|@app\.cell)' \
 | FAIR intrinsic result bundle | `scheme/export.py`, `docs/fair-outputs.md` | `create_intrinsic_evaluation_bundle` |
 | Shared compute budget | `scheme/resources.py` | `get_available_cpu_count`, `calculate_default_worker_count`, `resolve_worker_count` |
 | Phase 2 genome manifests | `functional/manifest.py` | `load_genome_set_manifest`, `validate_genome_set_manifest` |
+| Functional caching | `functional/cache.py`, `docs/functional-cache.md` | `FileChecksumCache`, `create_scheme_content_fingerprint`, `FunctionalOperationIdentity`, `run_cached_operation`, `clear_functional_cache` |
+| Functional assembly datasets | `functional/dataset.py` | `resolve_example_dataset`, `resolve_assembly_directory`, `resolve_genome_set_manifest` |
+| Example preparation/download | `functional/provision.py` | `prepare_example_dataset`, `provision_example_dataset` |
+| Registered functional schemes | `functional/schemes.py` | `load_registered_typing_schemes`, `resolve_registered_typing_scheme` |
+| Functional call model and metrics | `functional/calls.py` | `FunctionalTypingResult`, `calculate_functional_summaries`, `calculate_lineage_summary` |
+| chewBBACA execution/import | `functional/chewbbaca.py` | `prepare_chewbbaca_schema`, `run_chewbbaca_dataset`, `import_chewbbaca_results` |
+| MiST execution | `functional/mist.py` | `run_mist_dataset` |
+| Functional comparison and validation | `functional/run_comparison.py`, `functional/validation.py` | Retained-run comparisons, distance, tree, and known-group metrics |
+| Functional result archives | `functional/export.py`, `functional/analysis_bundle.py` | `create_functional_evaluation_bundle`, `create_functional_analysis_bundle`, `load_functional_analysis_bundle` |
 | UI, controls, or layout | Relevant library plus `notebooks/intrinsic.py` | Marimo cells |
-| Phase 2 readiness UI | `notebooks/functional.py`, `docs/functional-workflow.md` | Manifest status only; no analyses yet |
+| Phase 2 UI | `notebooks/functional.py`, `docs/functional-workflow.md` | Set up, Run, Review, Download |
 | Dependencies or development environment | `README.md`, `pyproject.toml`, `devenv.nix` | `uv sync --locked`; generated `environment.yml`; optional `devenv shell` |
-| Planned metrics and research criteria | `README.md` TODO | Treat thresholds as advisory flags |
+| Planned metrics and research criteria | `CHECKLIST.md`, `README.md` | Roadmap and advisory screening thresholds |
 
 ## Architecture and data flow
 
@@ -161,13 +172,31 @@ entry points are available in `scheme/cache.py`, `scheme/info.py`,
 - `functional/manifest.py` loads versioned representative-genome TOML
   manifests, calculates their SHA-256 identity, and separates blocking input
   errors from non-blocking provenance warnings.
+- `functional/cache.py` owns persistent strong-file-digest reuse, content-based
+  scheme fingerprints, complete functional-operation identities, atomic result
+  envelopes, explicit cache feedback, forced recomputation, and scoped
+  invalidation. Its whole-root clear remains independent of intrinsic cache
+  clearing. Scientific payload schemas remain in their operation modules.
+- `functional/dataset.py` resolves example, recursive directory, and TOML
+  manifest inputs into one immutable assembly dataset, verifies stored-byte
+  checksums, and fingerprints sample-to-content mappings independently of
+  filesystem paths.
+- `functional/provision.py` reuses a valid cached example or invokes an
+  existing `atb-cli` for missing/invalid fixed examples and requires
+  post-download dataset verification. It is not a dependency for custom
+  datasets.
 - `notebooks/intrinsic.py` owns selection, status notices, the minimum-length
   control, explicit expensive-stage run controls, display formatting, charts,
   the allele table, lazy result-bundle download, and the clear-cache action.
-- `notebooks/functional.py` is the Phase 2 entry point. Until real allele-call
-  formats are defined, it validates genome manifests and explains pending
-  requirements without fabricating calculations or result controls.
-- `README.md` documents use and contains the phased analysis roadmap. Preserve
+- `notebooks/functional.py` is the Phase 2 entry point. It renders submitted
+  dataset and typing controls, automatically provisions confirmed examples
+  through an installed `atb-cli`, runs MiST or upstream chewBBACA, imports
+  native chewBBACA calls, and previews normalized results. Comparisons and
+  validation consume retained runs without rerunning typing. The one download
+  packages retained runs, assessments, and stage records.
+  Functional cache clearing must invalidate the active submissions and retained
+  state without immediately re-provisioning a cleared example.
+- `README.md` documents use; `CHECKLIST.md` tracks the phased roadmap. Preserve
   the distinction between intrinsic FASTA-only quality and genome-dependent
   functional performance.
 - `ARCHITECTURE.md` is the top-level map of both notebook workflows, cache and
@@ -344,8 +373,20 @@ version. Keep writes atomic with a temporary file followed by replacement.
 Failure to write a cache should not prevent analysis of a readable scheme.
 Do not commit `.cache/` contents.
 
-The scheme-statistics cache v2 stores threshold-independent exact-length
-frequency histograms. Frequent-peak threshold changes must reuse these
+The independent functional cache root is `.cache/functional`. Its version-one
+`file-checksums.json` uses path/stat evidence only to reuse strong digests;
+dataset and scheme identities use content SHA-256 values. Functional result
+envelopes live below `results/<operation-namespace>/<cache-key>.json`. Their
+keys use assembly content for raw per-sample typing and dataset content plus
+consumed evidence for native chewBBACA imports. Summaries, comparisons, and
+validations are computed on demand. Keys also include scheme content, method
+and cache versions, all relevant tool
+versions, and scientific parameters. Worker counts and display settings stay
+outside identity. Failed calculations are never cached, and cache-write
+failure remains non-fatal. See `docs/functional-cache.md`.
+
+The scheme-statistics cache introduced threshold-independent exact-length
+frequency histograms in v2 and retains them in v3. Frequent-peak threshold changes must reuse these
 histograms instead of invalidating the cache or rescanning FASTA files.
 
 ## Marimo conventions
@@ -385,10 +426,10 @@ editing `notebooks/intrinsic.py`:
 For `notebooks/functional.py`:
 
 - Keep its cache and execution flow independent from the intrinsic notebook.
-- Do not add a run control until at least one real genome manifest and a typed
-  allele-call importer exist.
+- Gate typing and native import on explicit submission with a resolved dataset
+  and compatible scheme. Keep cache management separate from typing.
 - Preserve distinct missing, absent, partial, multicopy, tool-failure,
-  excluded, and unevaluated states in future result types.
+  excluded, and unevaluated states in result types.
 - Join later reports by stable scheme, genome, and locus identifiers rather
   than importing one notebook from another.
 - Treat `.cache/functional/` as an implementation detail; publish documented
@@ -421,8 +462,8 @@ For `notebooks/functional.py`:
 - Do not use the real scheme archives for unit fixtures. Create small temporary
   FASTA files that isolate empty, malformed, tied-mode, boundary, and duplicate
   cases.
-- Update README usage or TODO checkboxes only when behavior is actually
-  implemented.
+- Update README usage or `CHECKLIST.md` checkboxes only when behavior is
+  actually implemented.
 
 ## Dependency environment exports
 
@@ -453,6 +494,7 @@ uv run --locked python -m py_compile \
   scheme/overview.py \
   scheme/fasta.py scheme/sequence.py scheme/selection.py \
   scheme/resources.py scheme/static_analysis.py functional/manifest.py \
+  functional/cache.py functional/dataset.py functional/provision.py \
   notebooks/intrinsic.py notebooks/functional.py
 uv run --locked ruff check \
   scheme/cache.py scheme/info.py scheme/stats.py scheme/allele_info.py \
@@ -461,6 +503,7 @@ uv run --locked ruff check \
   scheme/overview.py \
   scheme/fasta.py scheme/sequence.py scheme/selection.py \
   scheme/resources.py scheme/static_analysis.py functional/manifest.py \
+  functional/cache.py functional/dataset.py functional/provision.py \
   notebooks/intrinsic.py notebooks/functional.py
 ```
 
@@ -486,6 +529,11 @@ uv run --locked python -m scheme.alignment --help
 uv run --locked python -m scheme.bsr --help
 uv run --locked python -m scheme.similarity --help
 ```
+
+Functional integration coverage lives in
+`tests/test_functional_integration.py`. It must remain network-independent and
+use temporary plain/gzip FASTA inputs. Real example provisioning is a separate
+human/release validation step and must not become a mandatory unit test.
 
 After validation, inspect `git status --short` again and report only files and
 artifacts changed for the task. Never clear the user's cache merely to test a

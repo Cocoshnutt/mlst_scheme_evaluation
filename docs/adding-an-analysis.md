@@ -47,7 +47,7 @@ module or introduce a second interpretation of these shared rules.
 - Update scientific methodology and interpretation documentation when the
   implemented behavior changes.
 
-Do not mark an analysis implemented in the roadmap until its scientific result
+Do not mark an analysis implemented in the [roadmap](../CHECKLIST.md) until its scientific result
 and notebook presentation both exist. A parser, manifest, or placeholder UI is
 infrastructure rather than a completed measurement.
 
@@ -89,4 +89,7 @@ Before adding a functional-performance metric, define the genome manifest,
 typing-run provenance, normalized call states, excluded states, and join keys.
 Follow `docs/functional-workflow.md`. Do not make Phase 2 calculations depend
 on executing or importing the intrinsic notebook; combine exported typed
-results by stable identifiers instead.
+results by stable identifiers instead. Serialize run-level metrics through
+`functional/export.py`; keep comparison and validation artifacts in the
+session-wide `functional/analysis_bundle.py` contract. The download must not
+rerun typing or validation.

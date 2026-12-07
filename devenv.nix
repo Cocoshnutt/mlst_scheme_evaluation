@@ -4,6 +4,9 @@
   packages = [
     pkgs.blast
     pkgs.mafft
+    pkgs.minimap2
+    pkgs.cd-hit
+    (pkgs.callPackage ./nix/mummer4.nix { })
   ];
 
   languages.python = {
@@ -14,6 +17,7 @@
     uv = {
       enable = true;
       sync.enable = true;
+      sync.extras = [ "mist" ];
     };
   };
 

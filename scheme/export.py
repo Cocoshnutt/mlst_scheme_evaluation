@@ -8,14 +8,12 @@ Creating a bundle never invokes MAFFT, BLAST, or a scientific calculation.
 
 from __future__ import annotations
 
-import csv
 import hashlib
 import io
-import json
 import platform
 import tomllib
 import zipfile
-from dataclasses import asdict, dataclass, fields
+from dataclasses import asdict, dataclass
 from datetime import UTC, datetime
 from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
@@ -30,6 +28,9 @@ from .bsr import (
     LocusRepresentativeBsrCoverage,
     LocusRepresentativeBsrMeasurements,
 )
+from .bundle_io import UNAVAILABLE_TSV_VALUE
+from .bundle_io import dataclass_rows_to_tsv as _dataclass_rows_to_tsv
+from .bundle_io import json_bytes as _json_bytes
 from .similarity import (
     CandidateParalogousLocusPair,
     CandidateParalogThresholds,
@@ -39,8 +40,6 @@ from .static_analysis import SCHEME_STATIC_ANALYSIS_METHOD_IDENTIFIER
 from .stats import LocusStatistics
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable
-
     from .alignment import SchemeAlignmentAnalysis, SchemeAlignmentSummary
     from .bsr import (
         RepresentativeBsrClassification,
@@ -50,7 +49,6 @@ if TYPE_CHECKING:
     from .similarity import CandidateParalogAnalysis, SchemeSimilarityAnalysis
 
 INTRINSIC_EVALUATION_BUNDLE_VERSION = 1
-UNAVAILABLE_TSV_VALUE = "unavailable"
 
 __all__ = [
     "INTRINSIC_EVALUATION_BUNDLE_VERSION",
@@ -75,50 +73,6 @@ class IntrinsicOperationalSettings:
     amino_acid_gap_warning_threshold_percentage: float
     candidate_paralog_thresholds: CandidateParalogThresholds
     representative_bsr_threshold: float
-
-
-def _json_bytes(value: object) -> bytes:
-    """Serialize one human-readable JSON artifact with a terminal newline."""
-    return (
-        json.dumps(value, indent=2, sort_keys=True, ensure_ascii=False) + "\n"
-    ).encode("utf-8")
-
-
-def _tsv_value(value: object) -> object:
-    """Convert nested and unavailable values to explicit TSV cells."""
-    if value is None:
-        return UNAVAILABLE_TSV_VALUE
-    if isinstance(value, bool):
-        return "true" if value else "false"
-    if isinstance(value, tuple | list | dict):
-        return json.dumps(value, separators=(",", ":"), ensure_ascii=False)
-    return value
-
-
-def _dataclass_rows_to_tsv(
-    row_type: type[object],
-    rows: Iterable[object],
-) -> bytes:
-    """Serialize immutable result rows as a rectangular UTF-8 TSV table."""
-    field_names = tuple(field.name for field in fields(row_type))
-    output = io.StringIO(newline="")
-    writer = csv.DictWriter(
-        output,
-        fieldnames=field_names,
-        dialect="excel-tab",
-        lineterminator="\n",
-        extrasaction="raise",
-    )
-    writer.writeheader()
-    for row in rows:
-        row_data = asdict(row)
-        writer.writerow(
-            {
-                field_name: _tsv_value(row_data[field_name])
-                for field_name in field_names
-            }
-        )
-    return output.getvalue().encode("utf-8")
 
 
 def _sha256_file(file_path: Path) -> str:
@@ -512,6 +466,70 @@ def _create_operational_provenance(
     }
 
 
+def _create_bundle_index(
+    artifacts: dict[str, bytes], stage_status: dict[str, str]
+) -> bytes:
+    """Describe the files and analysis stages in this specific download."""
+    file_descriptions = {
+        "INDEX.md": "This guide to the download.",
+        "summary.json": "Scheme-wide metrics and screening thresholds for available stages.",
+        "locus_statistics.tsv": "Per-locus allele counts, length distributions, and GC content.",
+        "locus_allele_information.tsv": "Per-locus coding-sequence integrity and protein diversity.",
+        "alignment_loci.tsv": "Per-locus MAFFT gap and nucleotide polymorphism metrics.",
+        "cross_locus_similarity.tsv": "Directional BLAST hits between loci: identity, coverage, and score ratios.",
+        "candidate_paralog_pairs.tsv": "Locus pairs flagged by the active candidate-paralog screening thresholds.",
+        "representative_bsr_loci.tsv": "Per-locus protein BLAST score ratio (BSR) measurements for representatives against their alleles.",
+        "representative_bsr_inter_locus.tsv": "Directional representative-to-allele protein BSR measurements between loci.",
+        "representative_bsr_coverage.tsv": "Per-locus representative coverage at the active BSR threshold.",
+        "representative_bsr_pairs.tsv": "Locus pairs meeting the active BSR threshold.",
+        "representative_bsr_groups.tsv": "Connected groups of loci linked by high-BSR pairs.",
+        "manifest.json": "Stage status, analysis settings, methods, cache reuse, and file hashes.",
+        "input_provenance.json": "Source archive and inventory metadata, including the archive SHA-256.",
+        "software_versions.json": "Project, Python, platform, and available MAFFT and BLAST versions.",
+        "checksums.sha256": "SHA-256 checksums for every other file in the ZIP.",
+    }
+    included_files = {*artifacts, "INDEX.md", "manifest.json", "checksums.sha256"}
+    lines = [
+        "# Intrinsic evaluation bundle",
+        "",
+        (
+            "Start with [summary.json](summary.json) for scheme-wide results. Open the "
+            "TSV files as tab-separated tables for detailed results."
+        ),
+        "",
+        "## Analysis stages",
+        "",
+        (
+            "`complete` means the stage's results were available for export; individual "
+            "measurements can still be unavailable. `not_run` means the stage's results "
+            "were not available at download time."
+        ),
+        "",
+    ]
+    lines.extend(
+        f"- {stage.replace('_', ' ').capitalize()}: `{status}`"
+        for stage, status in stage_status.items()
+    )
+    lines.extend(["", "## Files in this ZIP", ""])
+    lines.extend(
+        f"- [{file_name}]({file_name}): {description}"
+        for file_name, description in file_descriptions.items()
+        if file_name in included_files
+    )
+    lines.extend(
+        [
+            "",
+            (
+                "Missing values are `null` in JSON and `unavailable` in TSV. A table with "
+                "only a header has no rows to report. Candidate paralog and high-BSR "
+                "results are screening evidence, not proof of paralogy or scheme pass/fail."
+            ),
+            "",
+        ]
+    )
+    return "\n".join(lines).encode("utf-8")
+
+
 def create_intrinsic_evaluation_bundle(
     *,
     repository_root_directory_path: Path,
@@ -683,6 +701,7 @@ def create_intrinsic_evaluation_bundle(
         ),
     }
     artifacts["software_versions.json"] = _json_bytes(software_versions)
+    artifacts["INDEX.md"] = _create_bundle_index(artifacts, stage_status)
 
     artifact_checksums = {
         file_name: hashlib.sha256(file_content).hexdigest()
@@ -729,14 +748,12 @@ def create_intrinsic_evaluation_bundle(
             "interpreted as an overall scheme pass/fail decision."
         ),
     }
-    artifacts["manifest.json"] = _json_bytes(manifest)
-    checksums = {
-        file_name: hashlib.sha256(file_content).hexdigest()
-        for file_name, file_content in sorted(artifacts.items())
-    }
+    manifest_bytes = _json_bytes(manifest)
+    artifacts["manifest.json"] = manifest_bytes
+    artifact_checksums["manifest.json"] = hashlib.sha256(manifest_bytes).hexdigest()
     artifacts["checksums.sha256"] = "".join(
         f"{file_checksum}  {file_name}\n"
-        for file_name, file_checksum in checksums.items()
+        for file_name, file_checksum in sorted(artifact_checksums.items())
     ).encode("utf-8")
 
     bundle_buffer = io.BytesIO()

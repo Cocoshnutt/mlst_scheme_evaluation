@@ -7,7 +7,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from scheme import stats
+from scheme import static_analysis
 from scheme.charts import create_scheme_statistics_charts
 from scheme.stats import (
     SCHEME_STATISTICS_CACHE_FILENAME,
@@ -302,8 +302,8 @@ class SchemeStatisticsCacheTest(unittest.TestCase):
             )
 
             with patch.object(
-                stats,
-                "_read_locus_sequence_summary",
+                static_analysis,
+                "get_shared_scheme_static_analysis",
                 side_effect=AssertionError("FASTA should not be rescanned"),
             ):
                 reclassified_statistics = get_scheme_statistics(

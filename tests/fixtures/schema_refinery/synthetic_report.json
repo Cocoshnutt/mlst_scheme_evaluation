@@ -1,0 +1,19 @@
+{
+  "contract_version": 1,
+  "fixture_only": true,
+  "workflow": "Schema Refinery spurious-gene classification",
+  "tool_version": "synthetic-not-an-upstream-version",
+  "scheme_id": "synthetic-scheme",
+  "scheme_content_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "dataset_content_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "input_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+  "parameters": {},
+  "findings": [
+    {
+      "locus_id": "synthetic-locus-a",
+      "related_locus_id": "synthetic-locus-b",
+      "native_classification": "SYNTHETIC_REVIEW_CLASS",
+      "evidence_reference": "synthetic-result.tsv:2"
+    }
+  ]
+}

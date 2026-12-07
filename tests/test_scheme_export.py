@@ -6,6 +6,7 @@ import csv
 import hashlib
 import io
 import json
+import re
 import tempfile
 import unittest
 import zipfile
@@ -188,6 +189,7 @@ notes = "Historical source details are not yet known."
             self.assertEqual(
                 file_names,
                 {
+                    "INDEX.md",
                     "checksums.sha256",
                     "input_provenance.json",
                     "locus_allele_information.tsv",
@@ -200,6 +202,15 @@ notes = "Historical source details are not yet known."
             manifest = json.loads(bundle_zip.read("manifest.json"))
             self.assertEqual(manifest["stage_status"]["static"], "complete")
             self.assertEqual(manifest["stage_status"]["alignment"], "not_run")
+            index = bundle_zip.read("INDEX.md").decode("utf-8")
+            self.assertEqual(
+                set(re.findall(r"^- \[.*?\]\(([^)]+)\):", index, re.MULTILINE)),
+                file_names,
+            )
+            self.assertIn("- Alignment: `not_run`", index)
+            self.assertIn(
+                "INDEX.md", {artifact["path"] for artifact in manifest["files"]}
+            )
             self.assertEqual(manifest["software_license"], "EUPL-1.2")
             self.assertEqual(manifest["missing_value_representation"]["json"], "null")
             operational_provenance = manifest["operational_provenance"]
@@ -359,6 +370,13 @@ notes = "Historical source details are not yet known."
             self.assertTrue(
                 all(status == "complete" for status in manifest["stage_status"].values())
             )
+            index = bundle_zip.read("INDEX.md").decode("utf-8")
+            self.assertEqual(
+                set(re.findall(r"^- \[.*?\]\(([^)]+)\):", index, re.MULTILINE)),
+                file_names,
+            )
+            self.assertIn("- Alignment: `complete`", index)
+            self.assertNotIn(": `not_run`", index)
             analysis_provenance = manifest["operational_provenance"]["analyses"]
             self.assertEqual(
                 analysis_provenance["alignment"]["method_identifier"],

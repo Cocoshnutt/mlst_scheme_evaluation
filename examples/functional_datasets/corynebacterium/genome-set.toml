@@ -1,0 +1,218 @@
+schema_version = 1
+dataset_id = "atb-corynebacterium-example-v1"
+title = "AllTheBacteria Corynebacterium functional-evaluation example"
+description = "Ten downloaded AllTheBacteria assemblies retained as a small functional-evaluation example for the Corynebacterium genus scheme."
+scheme_id = "cgmlst-corynebacterium-genus"
+created_date = "2026-11-24"
+dataset_version = "1"
+provenance_status = "incomplete"
+
+[[genomes]]
+genome_id = "SAMD00000550"
+scientific_name = "Corynebacterium glutamicum"
+taxonomy_identifier = "unknown"
+assembly_accession = "ERZ2821606"
+source_url = "https://allthebacteria-assemblies.s3.eu-west-2.amazonaws.com/SAMD00000550.fa.gz"
+retrieved_date = "2026-11-24"
+local_path = "../../../.cache/functional/datasets/corynebacterium/assemblies/SAMD00000550.fa.gz"
+sha256 = "b02a13013f1b6968ecae4eb7824493f126b285491f6d869d53b6fc8a704f0b11"
+assembly_level = "unknown"
+contig_count = 68
+total_length_bp = 3082883
+n50_bp = 87770
+completeness_percentage = 99.72
+contamination_percentage = 0
+lineage = "unknown"
+inclusion_rationale = "Included in the curated ten-assembly project example; the original per-sample selection rationale was not recorded."
+source_license = "MIT designation in the AWS Registry of Open Data; underlying INSDC records remain subject to contributor and EMBL-EBI terms."
+source_citation = "Hunt et al., AllTheBacteria, doi:10.1101/2024.03.08.584059"
+notes = "atb_dataset=661k; run_accession=DRR041181; sylph_species=Corynebacterium glutamicum; gc_content_source_fraction=0.54; n90_bp=29859; hq_filter=PASS; source_mlst_scheme=-; source_mlst_status=NONE; source_mlst_st=-; selection_note=The original local example did not record a per-sample selection rationale."
+
+[[genomes]]
+genome_id = "SAMD00000552"
+scientific_name = "Corynebacterium suranareeae"
+taxonomy_identifier = "unknown"
+assembly_accession = "ERZ2821607"
+source_url = "https://allthebacteria-assemblies.s3.eu-west-2.amazonaws.com/SAMD00000552.fa.gz"
+retrieved_date = "2026-11-24"
+local_path = "../../../.cache/functional/datasets/corynebacterium/assemblies/SAMD00000552.fa.gz"
+sha256 = "6e05288146da6e85f4634d5354e2cd44414ecd080a3351b72ec149a57cfed8be"
+assembly_level = "unknown"
+contig_count = 38
+total_length_bp = 3499857
+n50_bp = 257001
+completeness_percentage = 99.38
+contamination_percentage = 0.43
+lineage = "unknown"
+inclusion_rationale = "Included in the curated ten-assembly project example; the original per-sample selection rationale was not recorded."
+source_license = "MIT designation in the AWS Registry of Open Data; underlying INSDC records remain subject to contributor and EMBL-EBI terms."
+source_citation = "Hunt et al., AllTheBacteria, doi:10.1101/2024.03.08.584059"
+notes = "atb_dataset=661k; run_accession=DRR041183; sylph_species=Corynebacterium suranareeae; gc_content_source_fraction=0.52; n90_bp=81580; hq_filter=PASS; source_mlst_scheme=-; source_mlst_status=NONE; source_mlst_st=-; selection_note=The original local example did not record a per-sample selection rationale."
+
+[[genomes]]
+genome_id = "SAMD00003846"
+scientific_name = "Corynebacterium diphtheriae"
+taxonomy_identifier = "unknown"
+assembly_accession = "ERZ2821717"
+source_url = "https://allthebacteria-assemblies.s3.eu-west-2.amazonaws.com/SAMD00003846.fa.gz"
+retrieved_date = "2026-11-24"
+local_path = "../../../.cache/functional/datasets/corynebacterium/assemblies/SAMD00003846.fa.gz"
+sha256 = "22e7512540d1bcf7d033280a04b283c418009718da66b0eddcdbca6a46d897f7"
+assembly_level = "unknown"
+contig_count = 50
+total_length_bp = 2477335
+n50_bp = 137240
+completeness_percentage = 100
+contamination_percentage = 0.56
+lineage = "unknown"
+inclusion_rationale = "Included in the curated ten-assembly project example; the original per-sample selection rationale was not recorded."
+source_license = "MIT designation in the AWS Registry of Open Data; underlying INSDC records remain subject to contributor and EMBL-EBI terms."
+source_citation = "Hunt et al., AllTheBacteria, doi:10.1101/2024.03.08.584059"
+notes = "atb_dataset=661k; run_accession=DRR015939; sylph_species=Corynebacterium diphtheriae; gc_content_source_fraction=0.53; n90_bp=28876; hq_filter=PASS; source_mlst_scheme=diphtheria_3; source_mlst_status=PERFECT; source_mlst_st=441; selection_note=The original local example did not record a per-sample selection rationale."
+
+[[genomes]]
+genome_id = "SAMD00008722"
+scientific_name = "Corynebacterium afermentans subsp. afermentans"
+taxonomy_identifier = "unknown"
+assembly_accession = "ERZ2821849"
+source_url = "https://allthebacteria-assemblies.s3.eu-west-2.amazonaws.com/SAMD00008722.fa.gz"
+retrieved_date = "2026-11-24"
+local_path = "../../../.cache/functional/datasets/corynebacterium/assemblies/SAMD00008722.fa.gz"
+sha256 = "7111a1181f73d6c898547a167ee0e9729bed9dda5f7f2d21a03292ce2fcff354"
+assembly_level = "unknown"
+contig_count = 66
+total_length_bp = 2332350
+n50_bp = 92932
+completeness_percentage = 98.73
+contamination_percentage = 0.05
+lineage = "unknown"
+inclusion_rationale = "Included in the curated ten-assembly project example; the original per-sample selection rationale was not recorded."
+source_license = "MIT designation in the AWS Registry of Open Data; underlying INSDC records remain subject to contributor and EMBL-EBI terms."
+source_citation = "Hunt et al., AllTheBacteria, doi:10.1101/2024.03.08.584059"
+notes = "atb_dataset=661k; run_accession=DRR015938; sylph_species=Corynebacterium afermentans; gc_content_source_fraction=0.65; n90_bp=24118; hq_filter=PASS; source_mlst_scheme=-; source_mlst_status=NONE; source_mlst_st=-; selection_note=The original local example did not record a per-sample selection rationale."
+
+[[genomes]]
+genome_id = "SAMD00008853"
+scientific_name = "Corynebacterium afermentans"
+taxonomy_identifier = "unknown"
+assembly_accession = "ERZ2821858"
+source_url = "https://allthebacteria-assemblies.s3.eu-west-2.amazonaws.com/SAMD00008853.fa.gz"
+retrieved_date = "2026-11-24"
+local_path = "../../../.cache/functional/datasets/corynebacterium/assemblies/SAMD00008853.fa.gz"
+sha256 = "734000593bc3d2d2f1354a48190a310e34dc3b678030b26e81dce2aec6823891"
+assembly_level = "unknown"
+contig_count = 89
+total_length_bp = 2484131
+n50_bp = 81476
+completeness_percentage = 99.44
+contamination_percentage = 0.22
+lineage = "unknown"
+inclusion_rationale = "Included in the curated ten-assembly project example; the original per-sample selection rationale was not recorded."
+source_license = "MIT designation in the AWS Registry of Open Data; underlying INSDC records remain subject to contributor and EMBL-EBI terms."
+source_citation = "Hunt et al., AllTheBacteria, doi:10.1101/2024.03.08.584059"
+notes = "atb_dataset=661k; run_accession=DRR015817; sylph_species=Corynebacterium resistens; gc_content_source_fraction=0.57; n90_bp=20939; hq_filter=PASS; source_mlst_scheme=-; source_mlst_status=NONE; source_mlst_st=-; selection_note=The original local example did not record a per-sample selection rationale."
+
+[[genomes]]
+genome_id = "SAMD00011625"
+scientific_name = "Corynebacterium striatum"
+taxonomy_identifier = "unknown"
+assembly_accession = "ERZ2832385"
+source_url = "https://allthebacteria-assemblies.s3.eu-west-2.amazonaws.com/SAMD00011625.fa.gz"
+retrieved_date = "2026-11-24"
+local_path = "../../../.cache/functional/datasets/corynebacterium/assemblies/SAMD00011625.fa.gz"
+sha256 = "83e774e7548f0a48e81f6073803a00a8efe04f97db0a1d43bdd8b7879882e382"
+assembly_level = "unknown"
+contig_count = 149
+total_length_bp = 2770270
+n50_bp = 75597
+completeness_percentage = 100
+contamination_percentage = 0.11
+lineage = "unknown"
+inclusion_rationale = "Included in the curated ten-assembly project example; the original per-sample selection rationale was not recorded."
+source_license = "MIT designation in the AWS Registry of Open Data; underlying INSDC records remain subject to contributor and EMBL-EBI terms."
+source_citation = "Hunt et al., AllTheBacteria, doi:10.1101/2024.03.08.584059"
+notes = "atb_dataset=661k; run_accession=DRR016021; sylph_species=Corynebacterium striatum; gc_content_source_fraction=0.59; n90_bp=13032; hq_filter=PASS; source_mlst_scheme=-; source_mlst_status=NONE; source_mlst_st=-; selection_note=The original local example did not record a per-sample selection rationale."
+
+[[genomes]]
+genome_id = "SAMD00012381"
+scientific_name = "Corynebacterium ulcerans 0102"
+taxonomy_identifier = "unknown"
+assembly_accession = "ERZ2822019"
+source_url = "https://allthebacteria-assemblies.s3.eu-west-2.amazonaws.com/SAMD00012381.fa.gz"
+retrieved_date = "2026-11-24"
+local_path = "../../../.cache/functional/datasets/corynebacterium/assemblies/SAMD00012381.fa.gz"
+sha256 = "c0af8376a9055ab7d5ae99e18d9bbaa87557e084327404b7ec74e98b5e0ac4d0"
+assembly_level = "unknown"
+contig_count = 46
+total_length_bp = 2606026
+n50_bp = 857588
+completeness_percentage = 100
+contamination_percentage = 0.64
+lineage = "unknown"
+inclusion_rationale = "Included in the curated ten-assembly project example; the original per-sample selection rationale was not recorded."
+source_license = "MIT designation in the AWS Registry of Open Data; underlying INSDC records remain subject to contributor and EMBL-EBI terms."
+source_citation = "Hunt et al., AllTheBacteria, doi:10.1101/2024.03.08.584059"
+notes = "atb_dataset=661k; run_accession=DRR001004; sylph_species=Corynebacterium ulcerans; gc_content_source_fraction=0.53; n90_bp=355664; hq_filter=PASS; source_mlst_scheme=cdiphtheriae; source_mlst_status=PERFECT; source_mlst_st=337; selection_note=The original local example did not record a per-sample selection rationale."
+
+[[genomes]]
+genome_id = "SAMD00012416"
+scientific_name = "Corynebacterium otitidis"
+taxonomy_identifier = "unknown"
+assembly_accession = "ERZ2822023"
+source_url = "https://allthebacteria-assemblies.s3.eu-west-2.amazonaws.com/SAMD00012416.fa.gz"
+retrieved_date = "2026-11-24"
+local_path = "../../../.cache/functional/datasets/corynebacterium/assemblies/SAMD00012416.fa.gz"
+sha256 = "c10d8464c969ccfad993c434f58eb3c75d0b75c373e5bfa3509d3e11992ea443"
+assembly_level = "unknown"
+contig_count = 48
+total_length_bp = 2458519
+n50_bp = 170327
+completeness_percentage = 99.33
+contamination_percentage = 0.12
+lineage = "unknown"
+inclusion_rationale = "Included in the curated ten-assembly project example; the original per-sample selection rationale was not recorded."
+source_license = "MIT designation in the AWS Registry of Open Data; underlying INSDC records remain subject to contributor and EMBL-EBI terms."
+source_citation = "Hunt et al., AllTheBacteria, doi:10.1101/2024.03.08.584059"
+notes = "atb_dataset=661k; run_accession=DRR016034; sylph_species=Corynebacterium resistens; gc_content_source_fraction=0.57; n90_bp=47454; hq_filter=PASS; source_mlst_scheme=-; source_mlst_status=NONE; source_mlst_st=-; selection_note=The original local example did not record a per-sample selection rationale."
+
+[[genomes]]
+genome_id = "SAMD00064373"
+scientific_name = "Corynebacterium glutamicum"
+taxonomy_identifier = "unknown"
+assembly_accession = "ERZ2885572"
+source_url = "https://allthebacteria-assemblies.s3.eu-west-2.amazonaws.com/SAMD00064373.fa.gz"
+retrieved_date = "2026-11-24"
+local_path = "../../../.cache/functional/datasets/corynebacterium/assemblies/SAMD00064373.fa.gz"
+sha256 = "1510ec40714f8d7a6c3b548fb1a64728fddafda70800961f057049527a53b198"
+assembly_level = "unknown"
+contig_count = 61
+total_length_bp = 3260196
+n50_bp = 169865
+completeness_percentage = 100
+contamination_percentage = 0.08
+lineage = "unknown"
+inclusion_rationale = "Included in the curated ten-assembly project example; the original per-sample selection rationale was not recorded."
+source_license = "MIT designation in the AWS Registry of Open Data; underlying INSDC records remain subject to contributor and EMBL-EBI terms."
+source_citation = "Hunt et al., AllTheBacteria, doi:10.1101/2024.03.08.584059"
+notes = "atb_dataset=661k; run_accession=DRR073092; sylph_species=Corynebacterium glutamicum; gc_content_source_fraction=0.54; n90_bp=38702; hq_filter=PASS; source_mlst_scheme=-; source_mlst_status=NONE; source_mlst_st=-; selection_note=The original local example did not record a per-sample selection rationale."
+
+[[genomes]]
+genome_id = "SAMD00064375"
+scientific_name = "Corynebacterium callunae"
+taxonomy_identifier = "unknown"
+assembly_accession = "ERZ2885574"
+source_url = "https://allthebacteria-assemblies.s3.eu-west-2.amazonaws.com/SAMD00064375.fa.gz"
+retrieved_date = "2026-11-24"
+local_path = "../../../.cache/functional/datasets/corynebacterium/assemblies/SAMD00064375.fa.gz"
+sha256 = "fe0b90f956efe4f0d9b325c0c8083b04888acf0021880d117d2daae7d8508808"
+assembly_level = "unknown"
+contig_count = 44
+total_length_bp = 2881517
+n50_bp = 237692
+completeness_percentage = 100
+contamination_percentage = 0.14
+lineage = "unknown"
+inclusion_rationale = "Included in the curated ten-assembly project example; the original per-sample selection rationale was not recorded."
+source_license = "MIT designation in the AWS Registry of Open Data; underlying INSDC records remain subject to contributor and EMBL-EBI terms."
+source_citation = "Hunt et al., AllTheBacteria, doi:10.1101/2024.03.08.584059"
+notes = "atb_dataset=661k; run_accession=DRR073090; sylph_species=Corynebacterium callunae; gc_content_source_fraction=0.52; n90_bp=77201; hq_filter=PASS; source_mlst_scheme=-; source_mlst_status=NONE; source_mlst_st=-; selection_note=The original local example did not record a per-sample selection rationale."

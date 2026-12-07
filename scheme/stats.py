@@ -16,7 +16,6 @@ heuristic, not a literature-derived quality threshold.
 import json
 import math
 from collections import Counter
-from collections.abc import Iterable
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
@@ -24,16 +23,9 @@ from .cache_io import write_json_atomically
 from .fasta import (
     create_fasta_source_signature,
     find_locus_fasta_paths,
-    is_fasta_file,
-    iterate_fasta_records,
-    read_fasta_records,
     resolve_scheme_directory_path,
 )
-from .sequence import (
-    NucleotideBaseComposition,
-    count_nucleotide_base_composition,
-    normalize_nucleotide_sequence,
-)
+from .sequence import NucleotideBaseComposition
 
 SCHEME_STATISTICS_CACHE_FILENAME = ".scheme-statistics-cache.json"
 LEGACY_STATISTICS_CACHE_FILENAME = ".schema-statistics-cache.json"
@@ -156,57 +148,7 @@ class LocusStatisticsMeasurements:
 
 
 _resolve_scheme_directory_path = resolve_scheme_directory_path
-_is_fasta_file = is_fasta_file
 _find_allele_file_paths = find_locus_fasta_paths
-
-
-def _summarize_fasta_lines(
-    fasta_lines: Iterable[str],
-) -> tuple[tuple[int, ...], NucleotideBaseComposition]:
-    """Summarize lengths and pooled base composition from FASTA text lines."""
-    allele_lengths: list[int] = []
-    guanine_cytosine_base_count = 0
-    canonical_nucleotide_base_count = 0
-    excluded_nucleotide_base_count = 0
-
-    for fasta_record in iterate_fasta_records(fasta_lines):
-        normalized_sequence = normalize_nucleotide_sequence(
-            fasta_record.sequence
-        )
-        allele_lengths.append(len(normalized_sequence))
-        nucleotide_base_composition = count_nucleotide_base_composition(
-            normalized_sequence
-        )
-        guanine_cytosine_base_count += (
-            nucleotide_base_composition.guanine_cytosine_base_count
-        )
-        canonical_nucleotide_base_count += (
-            nucleotide_base_composition.canonical_nucleotide_base_count
-        )
-        excluded_nucleotide_base_count += (
-            nucleotide_base_composition.excluded_nucleotide_base_count
-        )
-
-    return (
-        tuple(allele_lengths),
-        NucleotideBaseComposition(
-            guanine_cytosine_base_count=guanine_cytosine_base_count,
-            canonical_nucleotide_base_count=canonical_nucleotide_base_count,
-            excluded_nucleotide_base_count=excluded_nucleotide_base_count,
-        ),
-    )
-
-
-def _read_locus_sequence_summary(
-    allele_file_path: Path,
-) -> tuple[tuple[int, ...], NucleotideBaseComposition]:
-    """Read allele lengths and pooled base composition from one FASTA file."""
-    records = read_fasta_records(allele_file_path)
-    return _summarize_fasta_lines(
-        line
-        for record in records
-        for line in (f">{record.identifier}", record.sequence)
-    )
 
 
 def _calculate_percentile(

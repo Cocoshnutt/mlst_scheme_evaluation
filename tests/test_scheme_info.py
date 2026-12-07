@@ -6,7 +6,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from scheme import info
+from scheme import static_analysis
 from scheme.info import (
     SCHEME_INFORMATION_CACHE_FILENAME,
     SCHEME_INFORMATION_CACHE_FILENAMES,
@@ -94,8 +94,8 @@ class SchemeGuanineCytosineContentTest(unittest.TestCase):
             )
 
             with patch.object(
-                info,
-                "_count_alleles_in_files",
+                static_analysis,
+                "get_shared_scheme_static_analysis",
                 side_effect=AssertionError("FASTA should not be rescanned"),
             ):
                 cached_scheme_information = get_scheme_information(

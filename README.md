@@ -1,3 +1,4 @@
+[![AI:W WRITE](https://img.shields.io/badge/AI-WRITE-grey?style=flat&logoSize=auto&labelColor=13171f)](https://0rwx.com)
 # mlst_scheme_evaluation
 
 ## Project overview
@@ -10,15 +11,12 @@ quality, including allelic diversity, sequence integrity, length variation,
 polymorphic sites, alignment characteristics, and inter-locus sequence
 similarity.
 
-The next stage will use representative genome datasets to assess functional
-performance, including locus recovery, allele-call completeness,
-reproducibility, and discrepancies between typing tools and pipelines. The
-methods will then be validated with schemes from additional organisms, such as
-*Salmonella* and *Escherichia coli*, to test their broader applicability and
-identify organism- or scheme-specific limitations. The intended outputs are a
-final report and a draft validation report that support the assessment of
-existing schemes, their integration into the Juno typing pipelines, and the
-validation of newly developed schemes.
+The functional notebook already evaluates allele calls against genome
+assemblies and compares retained runs. The bundled *Yersinia* and
+*Corynebacterium* datasets demonstrate the workflow; they are not curated
+validation cohorts. Real-cohort and cross-organism validation and the final
+reports remain open. See the [evaluation roadmap](CHECKLIST.md) for completed
+work, outstanding validation, and possible future integrations.
 
 ### Implemented so far
 
@@ -41,13 +39,41 @@ validation of newly developed schemes.
   coverage, and BLAST Score Ratio measurements.
 - Cached representative-to-allele protein BSR coverage and inter-locus
   high-BSR similarity groups.
-- A separate Phase 2 functional-performance notebook foundation with a typed,
-  machine-readable representative-genome manifest and explicit readiness
-  validation.
-
-Genome-based functional evaluation, cross-organism validation, standardized
-screening flags, and the final reporting deliverables remain planned work; see
-the roadmap below for the detailed status.
+- A separate functional-performance notebook with a typed, machine-readable
+  genome-set manifest and explicit input validation.
+- Documented ten-assembly Yersinia and Corynebacterium examples with preserved
+  AllTheBacteria metadata, checksums, and optional `atb-cli` provisioning
+  commands; assembly files remain outside the repository.
+- A reusable functional dataset layer that recursively discovers assemblies,
+  resolves manifest-relative paths, verifies FASTA inputs and checksums,
+  preserves sample metadata, and creates path-independent content identities.
+- An example-only `atb-cli` adapter that captures tool status and verifies
+  downloaded assemblies before reporting successful provisioning; the tool is
+  never required for user-provided directories or manifests.
+- Persistent functional checksum and operation-cache infrastructure with
+  content-complete dataset and scheme identities, atomic writes, explicit
+  hit/miss/force feedback, and scoped invalidation.
+- A submitted three-mode functional dataset selector with Yersinia as the
+  default, mode-specific inputs, automatic example provisioning, validation
+  findings, bounded assembly previews, checksum-cache feedback, execution
+  gating, and an independent functional cache-clear action that also resets
+  the active summary.
+- MiST 1.5.0 (the default selection, installed via the optional `mist` extra)
+  for allele calling on registered MLST and cgMLST schemes. It does not assign
+  MLST sequence types.
+- Upstream chewBBACA 3.5.4 for registered cgMLST schemes, with
+  automatic cached `PrepExternalSchema`, content-addressed gzip staging,
+  per-assembly allele-call caching, and native-result import.
+- Tool-neutral exact, novel, absent, missing, partial, multicopy, failure,
+  excluded, and unevaluated call states with per-genome completeness,
+  per-locus prevalence, multicopy frequency, and explicit denominators.
+- Session history for caller, scheme, repeat-run and explicitly paired
+  sequencing-depth comparisons; lineage summaries when labels are available.
+- Allelic-distance, external-tree and known-group validation methods, exercised
+  with synthetic inputs rather than real validation cohorts.
+- One downloadable functional ZIP containing retained runs, comparisons,
+  validations, stage records and checksums, with optional resume from a saved
+  archive.
 
 ## Setup without Nix
 
@@ -101,21 +127,39 @@ uv run --locked marimo run notebooks/intrinsic.py
 `marimo run` serves the evaluation as an application without exposing the
 notebook editor.
 
-The genome-dependent Phase 2 readiness notebook is a separate application:
+The genome-dependent Phase 2 dataset notebook is a separate application:
 
 ```console
 uv run --locked marimo run notebooks/functional.py
 ```
 
-It currently validates manifests from `metadata/genome_sets/` and identifies
-missing inputs. It does not yet run typing tools or calculate functional
-performance metrics. Complete a dataset-specific copy of
-`metadata/genome_sets/template.toml` before implementing those calculations;
-see [`docs/functional-workflow.md`](docs/functional-workflow.md). Developer
-steps for extending either phase are in
+It submits, validates, and previews example, recursive assembly-directory, and
+TOML-manifest inputs through one normalized dataset contract. Yersinia is the
+default example and its assemblies remain outside Git. Confirming an
+unprovisioned example automatically runs the example-only adapter when
+`atb-cli` is installed; it never installs the external program. Invalid
+configurations do not publish a dataset to downstream cells. Once a dataset is
+valid, the notebook defaults to MiST for allele calling on registered MLST
+and cgMLST schemes. MLST sequence types are not assigned. Switch to chewBBACA
+to run or import cgMLST calls only. The notebook normalizes calls, reports
+completeness, prevalence, and multicopy evidence. Run both callers on the same
+cgMLST inputs, then compare them directly from typing history under **Review**.
+Use **Download** for one open, checksummed ZIP of the runs and assessments.
+For MiST setup and reporting details, see
+[`docs/functional-workflow.md`](docs/functional-workflow.md). Developer steps
+for extending either phase are in
 [`docs/adding-an-analysis.md`](docs/adding-an-analysis.md).
 The repository-level component boundaries and both notebook data flows are in
 [`ARCHITECTURE.md`](ARCHITECTURE.md).
+
+The selected mode displays only its applicable inputs. Example mode has one
+Yersinia/Corynebacterium selector; directory and manifest modes each have one
+path plus an optional checksum-recalculation control. The resulting summary
+explains dataset identity, validation findings, checksum-cache activity, and a
+bounded assembly preview. Clearing the functional cache also resets the active
+submission, session history and assessments; download first to retain them.
+
+## Intrinsic evaluation usage
 
 After selecting a scheme, static summary, locus-statistics, and allele-table
 results load automatically. MAFFT and BLAST analyses run only when requested
@@ -129,8 +173,9 @@ The overview also offers **Download current evaluation bundle**. It exports
 only results already available in the notebook and never starts an expensive
 analysis. A static-only download is valid and explicitly marked as partial;
 run the complete intrinsic evaluation first when MAFFT and BLAST outputs are
-required. Internal cache files are not research outputs and are never included.
-See [`docs/fair-outputs.md`](docs/fair-outputs.md) for the file contract, FAIR
+required. Open `INDEX.md` in the ZIP to see which results are included and
+where to find them. Internal cache files are not research outputs and are
+never included. See [`docs/fair-outputs.md`](docs/fair-outputs.md) for the file contract, FAIR
 principles, missing-value conventions, and the pre-publication provenance
 checklist.
 
@@ -196,16 +241,16 @@ environment.
 
 ## Optional Nix setup
 
-The existing devenv configuration remains available as an alternative. It
-provides Python, uv, MAFFT, and BLAST+, synchronizes the Python environment, and
-activates it:
+The devenv shell provides Python, uv, MAFFT, BLAST+, and MiST with its native
+dependencies. It synchronizes and activates the Python environment:
 
 ```console
 devenv shell
-marimo run notebooks/intrinsic.py
+marimo run notebooks/functional.py
+# Or: marimo run notebooks/intrinsic.py
 ```
 
-Nix is not required when the setup in the previous section is used.
+Nix is not required. Without devenv, use the [MiST setup instructions](docs/functional-workflow.md#mist-setup).
 
 ## Dependency maintenance
 
@@ -295,132 +340,19 @@ uv run --locked python -m scheme.similarity --help
 `scheme.stats` remains a library-only scientific statistics module; reusable
 Altair specifications are provided separately by `scheme.charts`.
 
-## TODO: scheme evaluation roadmap
 
-Keep intrinsic scheme quality separate from functional scheme performance.
-The former can be calculated directly from allele FASTA files; the latter
-requires representative genome assemblies and, for some analyses, reference
-typing or epidemiological data. Report measured values, the threshold and
-literature source used to flag them, and the affected loci. Do not turn
-study-specific screening thresholds into a universal scheme pass/fail result.
+## Literature-derived screening criteria
 
-### Phase 1 — intrinsic scheme quality (no genomes required)
+> These criteria are study-specific criteria, not universal acceptance thresholds.
 
-- [x] Report scheme size as the total number of loci.
-- [x] Report allelic diversity, including allele counts and their distribution
-  across loci.
-- [x] Check ambiguous bases, coding-sequence length, start and stop codons, and
-  in-frame stop codons.
-- [x] Report minimum, maximum, median, modal, and outlier allele lengths.
-- [x] Align alleles within each locus and report nucleotide and amino-acid gap
-  proportions.
-- [x] Calculate the number and percentage of polymorphic nucleotide sites per
-  locus.
-- [x] Measure inter-locus nucleotide and amino-acid similarity, including
-  identity, coverage, and BLAST Score Ratio (BSR).
-- [x] Report highly similar inter-locus pairs as **candidate paralogous loci**.
-  Sequence similarity alone must not be presented as proof of copy number or
-  evolutionary paralogy.
-
-#### Schema Refinery statistics integration
-
-- [x] Add mean allele length, all tied modes, frequent length peaks, and clear
-  single-mode/multimodal/outlier locus categories.
-- [x] Add per-locus and scheme-wide GC content.
-- [x] Report distinct nucleotide alleles and distinct translated proteins.
-- [x] Add representative-versus-allele BSR coverage and inter-locus high-BSR
-  groups.
-- [x] Cache threshold-independent intermediates for implemented analyses by
-  archive fingerprint and analysis version so changing display thresholds does
-  not rescan FASTA files. Future analyses must preserve this behavior.
-
-#### Literature-derived screening criteria
-
-Implement these as configurable inspection flags with the cited value shown in
-the interface. They are study-specific criteria, not universal acceptance
-thresholds.
-
-| Criterion | Literature screening value | Planned use | Reference |
+| Criterion | Literature screening value | Project use | Reference |
 | --- | --- | --- | --- |
 | Potential paralogy | Greater than 70% amino-acid identity between loci | Flag candidate locus pairs | Guglielmini et al. (2021) |
 | Repeated homologous regions | At least 90% nucleotide identity across more than 100 bp | Flag repeated inter-locus regions | Pires et al. (2024) |
 | Alignment gaps | More than 5% gaps in amino-acid alignments | Flag affected loci | Guglielmini et al. (2021) |
-| Alignment gaps | Gaps longer than 6 nucleotides | Flag affected alleles and loci | Savin et al. (2019) |
-| Minimum gene length | 50 bp | Flag short loci or alleles | Pires et al. (2024) |
+| Alignment gaps | Gaps longer than 6 nucleotides | Literature reference; no separate gap-length flag | Savin et al. (2019) |
+| Minimum gene length | 50 bp | Literature reference; the notebook reports short alleles against the user-selected minimum | Pires et al. (2024) |
 | Sequence similarity | BSR of at least 0.6 | Identify sequences that may belong to the same gene; do not treat this as a definitive paralogy threshold | Silva et al. (2018) |
-
-### Phase 2 — functional scheme performance (genomes required)
-
-Implemented foundation:
-
-- [x] Keep Phase 2 in `notebooks/functional.py`, separate from the intrinsic
-  notebook while sharing stable repository conventions.
-- [x] Define a typed representative-genome manifest, machine-readable JSON
-  Schema, template, SHA-256 identity, and readiness validation.
-- [x] Document independent cache boundaries, missing-value requirements, and
-  FAIR result-artifact expectations.
-
-- [ ] Define representative genome manifests and record assembly quality and
-  lineage metadata for the real evaluation collections.
-- [ ] Calculate core-locus prevalence per locus. Offer the literature-used 95%
-  prevalence value as an optional reference, clearly distinguished from
-  recovering 95% of loci in one genome.
-- [ ] Calculate allele-call completeness, including target recovery/call rate
-  per genome and missing-call patterns by genome, locus, and lineage.
-- [ ] Measure multicopy-hit frequency per locus to provide genome-level
-  evidence for potential paralogy.
-- [ ] Measure allele-call reproducibility across repeated analyses and, where
-  available, different sequencing depths.
-- [ ] Compare calls from Juno, chewBBACA, SeqSphere, and the scheme's source
-  implementation, including discordant calls and allele distances.
-- [ ] Add Schema Refinery spurious-gene classifications when the required
-  genome allele-call data are available.
-
-#### Extended validation analyses
-
-- [ ] Evaluate phylogenetic congruence against an appropriate reference tree.
-- [ ] Assess discriminatory power using allelic-distance distributions.
-- [ ] Assess epidemiological concordance using supported outbreak or
-  transmission groups, including false grouping.
-
-### Phase 3 — cross-organism and typing-pipeline validation
-
-- [ ] Compare Juno with each source implementation on a versioned validation
-  genome set.
-- [ ] Investigate allele-call and allelic-distance discrepancies.
-- [ ] Evaluate recovery of epidemiologically supported clusters and document
-  the limits of the available ground truth.
-- [ ] Apply the framework to additional MLST and cgMLST schemes, including
-  schemes for *Salmonella* and *Escherichia coli*.
-- [ ] Compare findings across organisms and document organism- or
-  scheme-specific limitations in the evaluation criteria.
-
-### Scheme documentation and compatibility
-
-- [ ] Record taxonomic scope and intended application.
-- [ ] Record the development dataset and its representation of genetic
-  diversity.
-- [ ] Record development-assembly quality criteria such as N50, contig count,
-  and completeness.
-- [ ] Record scheme source, version, retrieval date, and allele-database
-  snapshot.
-- [ ] Validate Juno-typing inputs: FASTA files, sequence-type profile table,
-  matching locus identifiers, and KMA indices.
-- [ ] Validate Juno-cgMLST inputs: allele FASTA files, Prodigal training file,
-  and organism configuration.
-
-### Documentation and deliverables
-
-- [x] Export current intrinsic results as a versioned open bundle with explicit
-  stage status, provenance, and checksums.
-- [ ] Produce a versioned, standardized evaluation checklist that records each
-  criterion, its required inputs, calculation, literature basis, and intended
-  interpretation.
-- [ ] Complete every pending field in `metadata/scheme_sources.toml` after the
-  refactor and before publishing a release or research output.
-- [ ] Document the evaluation methodologies and findings in the final report.
-- [ ] Prepare a draft validation report covering cross-organism and
-  typing-pipeline validation.
 
 ## Citation
 

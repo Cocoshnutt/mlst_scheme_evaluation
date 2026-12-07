@@ -17,10 +17,7 @@ command-line program and can print either a readable summary or JSON.
 """
 
 import argparse
-import gzip
 import json
-from collections import Counter
-from collections.abc import Iterable
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
@@ -28,8 +25,6 @@ from .cache_io import write_json_atomically
 from .fasta import (
     FASTA_FILENAME_SUFFIXES,
     find_locus_fasta_paths,
-    is_fasta_file,
-    iterate_fasta_records,
     resolve_scheme_directory_path,
 )
 from .sequence import (
@@ -37,10 +32,9 @@ from .sequence import (
     STOP_CODONS,
     VALID_DNA_BASES,
     NucleotideBaseComposition,
-    contains_in_frame_stop_codon,
     count_nucleotide_base_composition,
-    evaluate_allele_sequence,
 )
+from .sequence import is_valid_allele_sequence as _is_valid_allele_sequence
 
 SCHEME_INFORMATION_CACHE_FILENAME = ".scheme-information-cache.json"
 LEGACY_INFORMATION_CACHE_FILENAME = ".schema-information-cache.json"
@@ -132,29 +126,6 @@ class SchemeInformation:
 
 
 @dataclass(frozen=True)
-class _AlleleValidationResult:
-    """Validation flags for one normalized allele sequence."""
-
-    has_incomplete_orf: bool
-    has_ambiguous_bases: bool
-    is_missing_start_or_stop_codon: bool
-    has_in_frame_stop_codon: bool
-    is_below_minimum_length: bool
-
-    @property
-    def is_valid(self) -> bool:
-        """Return whether no coding-sequence invalidity flag is set."""
-        return not any(
-            (
-                self.has_incomplete_orf,
-                self.has_ambiguous_bases,
-                self.is_missing_start_or_stop_codon,
-                self.has_in_frame_stop_codon,
-            )
-        )
-
-
-@dataclass(frozen=True)
 class _AlleleCounts:
     """Aggregated allele validation counts from parsed FASTA records."""
 
@@ -192,37 +163,7 @@ class _CachedSchemeAnalysis:
 
 
 _resolve_scheme_directory_path = resolve_scheme_directory_path
-_is_fasta_file = is_fasta_file
 _find_allele_file_paths = find_locus_fasta_paths
-
-
-def _iterate_fasta_sequences(fasta_lines: Iterable[str]) -> Iterable[str]:
-    """Yield one assembled nucleotide sequence per FASTA header."""
-    return (record.sequence for record in iterate_fasta_records(fasta_lines))
-
-
-_contains_in_frame_stop_codon = contains_in_frame_stop_codon
-
-
-def _evaluate_allele_sequence(
-    allele_sequence: str,
-    minimum_sequence_length: int,
-) -> _AlleleValidationResult:
-    """Evaluate all coding-sequence and minimum-length rules for one allele."""
-    normalized_allele_sequence = "".join(allele_sequence.split()).upper()
-    shared_validation = evaluate_allele_sequence(normalized_allele_sequence)
-
-    return _AlleleValidationResult(
-        has_incomplete_orf=shared_validation.has_incomplete_orf,
-        has_ambiguous_bases=shared_validation.has_ambiguous_bases,
-        is_missing_start_or_stop_codon=(
-            shared_validation.is_missing_start_or_stop_codon
-        ),
-        has_in_frame_stop_codon=shared_validation.has_in_frame_stop_codon,
-        is_below_minimum_length=(
-            len(normalized_allele_sequence) < minimum_sequence_length
-        ),
-    )
 
 
 def is_valid_allele_sequence(allele_sequence: str) -> bool:
@@ -239,237 +180,7 @@ def is_valid_allele_sequence(allele_sequence: str) -> bool:
     Returns:
         ``True`` when every validation rule passes, otherwise ``False``.
     """
-    allele_validation_result = _evaluate_allele_sequence(
-        allele_sequence,
-        minimum_sequence_length=0,
-    )
-    return allele_validation_result.is_valid
-
-
-def _count_alleles_in_lines(
-    fasta_lines: Iterable[str],
-    minimum_sequence_length: int,
-) -> _AlleleCounts:
-    """Count allele validation outcomes from FASTA text lines."""
-    allele_count = 0
-    valid_allele_count = 0
-    incomplete_orf_allele_count = 0
-    ambiguous_bases_allele_count = 0
-    missing_start_or_stop_codon_allele_count = 0
-    in_frame_stop_codon_allele_count = 0
-    alleles_below_minimum_length_count = 0
-    allele_lengths: list[int] = []
-    guanine_cytosine_base_count = 0
-    canonical_nucleotide_base_count = 0
-    excluded_nucleotide_base_count = 0
-
-    for allele_sequence in _iterate_fasta_sequences(fasta_lines):
-        normalized_allele_sequence = "".join(allele_sequence.split())
-        allele_lengths.append(len(normalized_allele_sequence))
-        allele_count += 1
-        nucleotide_base_composition = count_nucleotide_base_composition(
-            normalized_allele_sequence
-        )
-        guanine_cytosine_base_count += (
-            nucleotide_base_composition.guanine_cytosine_base_count
-        )
-        canonical_nucleotide_base_count += (
-            nucleotide_base_composition.canonical_nucleotide_base_count
-        )
-        excluded_nucleotide_base_count += (
-            nucleotide_base_composition.excluded_nucleotide_base_count
-        )
-        allele_validation_result = _evaluate_allele_sequence(
-            allele_sequence,
-            minimum_sequence_length,
-        )
-        if allele_validation_result.is_valid:
-            valid_allele_count += 1
-        if allele_validation_result.has_incomplete_orf:
-            incomplete_orf_allele_count += 1
-        if allele_validation_result.has_ambiguous_bases:
-            ambiguous_bases_allele_count += 1
-        if allele_validation_result.is_missing_start_or_stop_codon:
-            missing_start_or_stop_codon_allele_count += 1
-        if allele_validation_result.has_in_frame_stop_codon:
-            in_frame_stop_codon_allele_count += 1
-        if allele_validation_result.is_below_minimum_length:
-            alleles_below_minimum_length_count += 1
-
-    return _AlleleCounts(
-        allele_count=allele_count,
-        valid_allele_count=valid_allele_count,
-        incomplete_orf_allele_count=incomplete_orf_allele_count,
-        ambiguous_bases_allele_count=ambiguous_bases_allele_count,
-        missing_start_or_stop_codon_allele_count=(
-            missing_start_or_stop_codon_allele_count
-        ),
-        in_frame_stop_codon_allele_count=in_frame_stop_codon_allele_count,
-        alleles_below_minimum_length_count=alleles_below_minimum_length_count,
-        allele_lengths=tuple(allele_lengths),
-        guanine_cytosine_base_count=guanine_cytosine_base_count,
-        canonical_nucleotide_base_count=canonical_nucleotide_base_count,
-        excluded_nucleotide_base_count=excluded_nucleotide_base_count,
-    )
-
-
-def _count_alleles_in_file(
-    allele_file_path: Path,
-    minimum_sequence_length: int,
-) -> _AlleleCounts:
-    """Count total and valid alleles in one FASTA file."""
-    if allele_file_path.name.lower().endswith(".gz"):
-        with gzip.open(
-            allele_file_path,
-            mode="rt",
-            encoding="utf-8",
-        ) as compressed_allele_file:
-            return _count_alleles_in_lines(
-                compressed_allele_file,
-                minimum_sequence_length,
-            )
-
-    with allele_file_path.open(encoding="utf-8") as allele_file:
-        return _count_alleles_in_lines(
-            allele_file,
-            minimum_sequence_length,
-        )
-
-
-def _count_alleles_in_files(
-    allele_file_paths: Iterable[Path],
-    minimum_sequence_length: int,
-) -> tuple[_AlleleCounts, int, int]:
-    """Count alleles and aggregate modal-length outliers across loci.
-
-    Each FASTA file is treated as one locus. Its modal length is used only
-    while accumulating the two scheme-level outlier counts; no per-locus
-    result is retained or exposed.
-
-    Args:
-        allele_file_paths: FASTA files to parse as loci.
-        minimum_sequence_length: Minimum accepted allele length in
-            nucleotides.
-
-    Returns:
-        The aggregate allele validation counts, followed by the scheme-wide
-        counts below 80% and above 120% of the respective locus modes.
-    """
-    allele_count = 0
-    valid_allele_count = 0
-    incomplete_orf_allele_count = 0
-    ambiguous_bases_allele_count = 0
-    missing_start_or_stop_codon_allele_count = 0
-    in_frame_stop_codon_allele_count = 0
-    alleles_below_minimum_length_count = 0
-    allele_lengths: list[int] = []
-    alleles_below_locus_mode_threshold_count = 0
-    alleles_above_locus_mode_threshold_count = 0
-    guanine_cytosine_base_count = 0
-    canonical_nucleotide_base_count = 0
-    excluded_nucleotide_base_count = 0
-
-    for allele_file_path in allele_file_paths:
-        allele_file_counts = _count_alleles_in_file(
-            allele_file_path,
-            minimum_sequence_length,
-        )
-        allele_count += allele_file_counts.allele_count
-        valid_allele_count += allele_file_counts.valid_allele_count
-        incomplete_orf_allele_count += (
-            allele_file_counts.incomplete_orf_allele_count
-        )
-        ambiguous_bases_allele_count += (
-            allele_file_counts.ambiguous_bases_allele_count
-        )
-        missing_start_or_stop_codon_allele_count += (
-            allele_file_counts.missing_start_or_stop_codon_allele_count
-        )
-        in_frame_stop_codon_allele_count += (
-            allele_file_counts.in_frame_stop_codon_allele_count
-        )
-        alleles_below_minimum_length_count += (
-            allele_file_counts.alleles_below_minimum_length_count
-        )
-        allele_lengths.extend(allele_file_counts.allele_lengths)
-        guanine_cytosine_base_count += (
-            allele_file_counts.guanine_cytosine_base_count
-        )
-        canonical_nucleotide_base_count += (
-            allele_file_counts.canonical_nucleotide_base_count
-        )
-        excluded_nucleotide_base_count += (
-            allele_file_counts.excluded_nucleotide_base_count
-        )
-        (
-            locus_alleles_below_threshold_count,
-            locus_alleles_above_threshold_count,
-        ) = _count_locus_length_outliers(allele_file_counts.allele_lengths)
-        alleles_below_locus_mode_threshold_count += (
-            locus_alleles_below_threshold_count
-        )
-        alleles_above_locus_mode_threshold_count += (
-            locus_alleles_above_threshold_count
-        )
-
-    allele_counts = _AlleleCounts(
-        allele_count=allele_count,
-        valid_allele_count=valid_allele_count,
-        incomplete_orf_allele_count=incomplete_orf_allele_count,
-        ambiguous_bases_allele_count=ambiguous_bases_allele_count,
-        missing_start_or_stop_codon_allele_count=(
-            missing_start_or_stop_codon_allele_count
-        ),
-        in_frame_stop_codon_allele_count=in_frame_stop_codon_allele_count,
-        alleles_below_minimum_length_count=alleles_below_minimum_length_count,
-        allele_lengths=tuple(allele_lengths),
-        guanine_cytosine_base_count=guanine_cytosine_base_count,
-        canonical_nucleotide_base_count=canonical_nucleotide_base_count,
-        excluded_nucleotide_base_count=excluded_nucleotide_base_count,
-    )
-    return (
-        allele_counts,
-        alleles_below_locus_mode_threshold_count,
-        alleles_above_locus_mode_threshold_count,
-    )
-
-
-def _count_locus_length_outliers(
-    allele_lengths: tuple[int, ...],
-) -> tuple[int, int]:
-    """Count length outliers for one locus for use in scheme-wide totals.
-
-    When multiple lengths have the same highest frequency, the shortest tied
-    length is selected as the mode. Empty loci contribute zero to both totals.
-
-    Args:
-        allele_lengths: Sequence lengths for all alleles in one locus.
-
-    Returns:
-        A pair containing the counts strictly below 80% and strictly above
-        120% of the selected modal length.
-    """
-    if not allele_lengths:
-        return 0, 0
-
-    length_frequencies = Counter(allele_lengths)
-    highest_length_frequency = max(length_frequencies.values())
-    modal_allele_length_candidates = sorted(
-        allele_length
-        for allele_length, allele_length_frequency in length_frequencies.items()
-        if allele_length_frequency == highest_length_frequency
-    )
-    modal_allele_length = modal_allele_length_candidates[0]
-    lower_length_threshold = modal_allele_length * 0.8
-    upper_length_threshold = modal_allele_length * 1.2
-    alleles_below_threshold_count = sum(
-        allele_length < lower_length_threshold for allele_length in allele_lengths
-    )
-    alleles_above_threshold_count = sum(
-        allele_length > upper_length_threshold for allele_length in allele_lengths
-    )
-
-    return alleles_below_threshold_count, alleles_above_threshold_count
+    return _is_valid_allele_sequence(allele_sequence)
 
 
 def _read_cached_scheme_analysis(

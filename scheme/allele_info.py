@@ -14,8 +14,6 @@ Python code.
 
 import argparse
 import json
-from collections import Counter
-from collections.abc import Iterable
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
@@ -23,18 +21,12 @@ from .cache_io import write_json_atomically
 from .fasta import (
     create_fasta_source_signature,
     find_locus_fasta_paths,
-    is_fasta_file,
-    iterate_fasta_records,
-    read_fasta_records,
-    remove_fasta_filename_suffix,
     resolve_scheme_directory_path,
 )
 from .sequence import (
     CODON_TO_AMINO_ACID,
     AlleleSequenceValidation,
-    contains_in_frame_stop_codon,
     evaluate_allele_sequence,
-    translate_valid_allele,
 )
 
 SCHEME_ALLELE_INFORMATION_CACHE_FILENAME = ".scheme-allele-information-cache.json"
@@ -139,124 +131,8 @@ class _CachedSchemeAlleleAnalysis:
 
 
 _resolve_scheme_directory_path = resolve_scheme_directory_path
-_is_fasta_file = is_fasta_file
 _find_allele_file_paths = find_locus_fasta_paths
-_remove_fasta_filename_suffix = remove_fasta_filename_suffix
-
-
-def _iterate_fasta_records(
-    fasta_lines: Iterable[str],
-) -> Iterable[tuple[str, str]]:
-    """Yield identifier and assembled sequence pairs from FASTA text."""
-    return (
-        (record.identifier, record.sequence)
-        for record in iterate_fasta_records(fasta_lines)
-    )
-
-
-def _read_fasta_records(
-    allele_file_path: Path,
-) -> tuple[tuple[str, str], ...]:
-    """Read every identifier and sequence from one locus FASTA file."""
-    return tuple(
-        (record.identifier, record.sequence)
-        for record in read_fasta_records(allele_file_path)
-    )
-
-
-_contains_in_frame_stop_codon = contains_in_frame_stop_codon
 _evaluate_allele_sequence = evaluate_allele_sequence
-_translate_valid_allele = translate_valid_allele
-
-
-def _count_length_outliers(allele_lengths: tuple[int, ...]) -> tuple[int, int]:
-    """Count lengths strictly outside 80–120% of the shortest tied mode."""
-    if not allele_lengths:
-        return 0, 0
-    length_frequencies = Counter(allele_lengths)
-    highest_length_frequency = max(length_frequencies.values())
-    modal_allele_length = min(
-        allele_length
-        for allele_length, allele_length_frequency in length_frequencies.items()
-        if allele_length_frequency == highest_length_frequency
-    )
-    lower_length_threshold = modal_allele_length * 0.8
-    upper_length_threshold = modal_allele_length * 1.2
-    return (
-        sum(
-            allele_length < lower_length_threshold
-            for allele_length in allele_lengths
-        ),
-        sum(
-            allele_length > upper_length_threshold
-            for allele_length in allele_lengths
-        ),
-    )
-
-
-def _analyze_locus(
-    scheme_directory_path: Path,
-    allele_file_path: Path,
-) -> _CachedLocusAlleleInformation:
-    """Calculate every static allele-analysis metric for one locus."""
-    fasta_records = _read_fasta_records(allele_file_path)
-    allele_lengths: list[int] = []
-    valid_allele_count = 0
-    incomplete_orf_allele_count = 0
-    ambiguous_bases_allele_count = 0
-    missing_start_or_stop_codon_allele_count = 0
-    in_frame_stop_codon_allele_count = 0
-    distinct_protein_alleles: set[str] = set()
-
-    for _fasta_identifier, allele_sequence in fasta_records:
-        normalized_allele_sequence = "".join(allele_sequence.split()).upper()
-        allele_lengths.append(len(normalized_allele_sequence))
-        allele_sequence_validation = _evaluate_allele_sequence(
-            normalized_allele_sequence
-        )
-        if allele_sequence_validation.is_valid:
-            valid_allele_count += 1
-            distinct_protein_alleles.add(
-                _translate_valid_allele(normalized_allele_sequence)
-            )
-        if allele_sequence_validation.has_incomplete_orf:
-            incomplete_orf_allele_count += 1
-        if allele_sequence_validation.has_ambiguous_bases:
-            ambiguous_bases_allele_count += 1
-        if allele_sequence_validation.is_missing_start_or_stop_codon:
-            missing_start_or_stop_codon_allele_count += 1
-        if allele_sequence_validation.has_in_frame_stop_codon:
-            in_frame_stop_codon_allele_count += 1
-
-    immutable_allele_lengths = tuple(allele_lengths)
-    (
-        alleles_below_mode_threshold_count,
-        alleles_above_mode_threshold_count,
-    ) = _count_length_outliers(immutable_allele_lengths)
-    relative_allele_file_path = allele_file_path.relative_to(
-        scheme_directory_path
-    ).as_posix()
-    return _CachedLocusAlleleInformation(
-        locus_name=_remove_fasta_filename_suffix(relative_allele_file_path),
-        total_allele_count=len(fasta_records),
-        valid_allele_count=valid_allele_count,
-        distinct_protein_allele_count=len(distinct_protein_alleles),
-        incomplete_orf_allele_count=incomplete_orf_allele_count,
-        ambiguous_bases_allele_count=ambiguous_bases_allele_count,
-        missing_start_or_stop_codon_allele_count=(
-            missing_start_or_stop_codon_allele_count
-        ),
-        in_frame_stop_codon_allele_count=in_frame_stop_codon_allele_count,
-        alleles_below_mode_threshold_count=(
-            alleles_below_mode_threshold_count
-        ),
-        alleles_above_mode_threshold_count=(
-            alleles_above_mode_threshold_count
-        ),
-        allele_lengths=immutable_allele_lengths,
-    )
-
-
 _create_source_signature = create_fasta_source_signature
 
 

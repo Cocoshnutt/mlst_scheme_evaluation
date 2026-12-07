@@ -7,7 +7,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from scheme import allele_info
+from scheme import static_analysis
 from scheme.allele_info import (
     SCHEME_ALLELE_INFORMATION_CACHE_FILENAME,
     SCHEME_ALLELE_INFORMATION_CACHE_VERSION,
@@ -55,8 +55,8 @@ class SchemeAlleleInformationTest(unittest.TestCase):
                 minimum_sequence_length=0,
             )[0]
             with patch.object(
-                allele_info,
-                "_analyze_locus",
+                static_analysis,
+                "get_shared_scheme_static_analysis",
                 side_effect=AssertionError("FASTA was rescanned"),
             ):
                 longer_minimum = get_scheme_allele_information(

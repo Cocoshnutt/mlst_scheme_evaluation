@@ -279,10 +279,12 @@ class NotebookDependencyContractTest(unittest.TestCase):
 
 
 class FunctionalNotebookContractTest(unittest.TestCase):
-    """Keep Phase 2 honest while only its input boundary is implemented."""
+    """Protect submitted Phase 2 dataset and chewBBACA orchestration."""
 
-    def test_notebook_validates_manifests_without_analysis_controls(self) -> None:
-        """Do not imply that genome-dependent calculations already exist."""
+    def test_notebook_resolves_dataset_modes_and_submits_typing_controls(
+        self,
+    ) -> None:
+        """Keep dataset, typing, export, and clear actions explicitly scoped."""
         functional_cells = _notebook_cell_nodes(FUNCTIONAL_NOTEBOOK_FILE_PATH)
         called_functions = set().union(
             *(_called_function_names(cell) for cell in functional_cells)
@@ -291,14 +293,115 @@ class FunctionalNotebookContractTest(unittest.TestCase):
             *(_called_attribute_names(cell) for cell in functional_cells)
         )
 
-        self.assertIn("load_genome_set_manifest", called_functions)
-        self.assertIn("validate_genome_set_manifest", called_functions)
-        self.assertNotIn("run_button", called_attributes)
+        self.assertIn("prepare_example_dataset", called_functions)
+        self.assertIn("resolve_assembly_directory", called_functions)
+        self.assertIn("resolve_genome_set_manifest", called_functions)
+        self.assertIn("form", called_attributes)
+        self.assertIn("spinner", called_attributes)
+        self.assertIn("clear_functional_cache", called_functions)
+        self.assertIn("prepare_chewbbaca_schema", called_functions)
+        self.assertIn("run_chewbbaca_dataset", called_functions)
+        self.assertIn("run_mist_dataset", called_functions)
+        self.assertIn("compare_saved_runs", called_attributes)
+        self.assertIn("load_functional_analysis_bundle", called_attributes)
+        self.assertIn("create_functional_analysis_bundle", called_attributes)
+        self.assertEqual(sum("download" in _called_attribute_names(cell) for cell in functional_cells), 1)
+        self.assertIn("import_chewbbaca_results", called_functions)
+        self.assertIn("calculate_functional_summaries", called_functions)
+        self.assertIn("create_functional_evaluation_bundle", called_functions)
+        self.assertNotIn("clear_cache", called_functions)
         self.assertFalse(
             any(
                 function_name.startswith("get_scheme_")
                 for function_name in called_functions
             )
+        )
+
+        run_button_cells = [
+            cell
+            for cell in functional_cells
+            if "run_button" in _called_attribute_names(cell)
+        ]
+        self.assertEqual(len(run_button_cells), 1)
+        self.assertIn(
+            "clear_functional_cache_button",
+            {
+                syntax_node.id
+                for syntax_node in ast.walk(run_button_cells[0])
+                if isinstance(syntax_node, ast.Name)
+                and isinstance(syntax_node.ctx, ast.Store)
+            },
+        )
+
+        notebook_source = FUNCTIONAL_NOTEBOOK_FILE_PATH.read_text(
+            encoding="utf-8"
+        )
+        self.assertNotIn("directory_dataset_id", notebook_source)
+        self.assertEqual(
+            notebook_source.count('label="Recalculate assembly checksums"'),
+            2,
+        )
+        self.assertIn("last confirmed configuration", notebook_source)
+        self.assertIn("Functional typing failed before a result", notebook_source)
+        self.assertIn("Stage status", notebook_source)
+
+        form_cells = [
+            cell
+            for cell in functional_cells
+            if "form" in _called_attribute_names(cell)
+        ]
+        self.assertEqual(len(form_cells), 5)
+        for form_name in ("saved_comparison_form", "saved_validation_form"):
+            consumers = [
+                cell for cell in functional_cells
+                if form_name in {argument.arg for argument in cell.args.args}
+            ]
+            self.assertEqual(len(consumers), 1)
+            saved_calls = _called_function_names(consumers[0])
+            self.assertIn("review_runs", {argument.arg for argument in consumers[0].args.args})
+            self.assertTrue(saved_calls.isdisjoint({"run_mist_dataset", "run_chewbbaca_dataset"}))
+            self.assertNotIn("load_functional_analysis_bundle", _called_attribute_names(consumers[0]))
+        self.assertTrue(
+            any(
+                "get_functional_cache_revision"
+                in {argument.arg for argument in form_cell.args.args}
+                for form_cell in form_cells
+            )
+        )
+
+        clear_execution_cells = [
+            cell
+            for cell in functional_cells
+            if "clear_functional_cache" in _called_function_names(cell)
+        ]
+        self.assertEqual(len(clear_execution_cells), 1)
+        clear_calls = _called_function_names(clear_execution_cells[0])
+        self.assertIn("set_active_dataset_submission", clear_calls)
+        self.assertIn("set_active_typing_submission", clear_calls)
+        self.assertIn("set_recent_typing_results", clear_calls)
+        self.assertIn("set_resumed_analyses", clear_calls)
+        self.assertIn("set_assessments", clear_calls)
+        self.assertIn("set_run_failures", clear_calls)
+        self.assertIn("set_functional_cache_revision", clear_calls)
+
+        typing_execution_cells = [
+            cell
+            for cell in functional_cells
+            if "run_chewbbaca_dataset" in _called_function_names(cell)
+        ]
+        self.assertEqual(len(typing_execution_cells), 1)
+        self.assertEqual(
+            [cell for cell in functional_cells if "run_mist_dataset" in _called_function_names(cell)],
+            typing_execution_cells,
+        )
+        typing_parameters = {
+            argument.arg for argument in typing_execution_cells[0].args.args
+        }
+        self.assertIn("get_active_typing_submission", typing_parameters)
+        self.assertNotIn("functional_summaries", typing_parameters)
+        self.assertNotIn(
+            "create_functional_evaluation_bundle",
+            _called_function_names(typing_execution_cells[0]),
         )
 
     def test_expensive_controls_ignore_reactive_static_thresholds(self) -> None:

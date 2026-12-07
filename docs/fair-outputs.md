@@ -2,6 +2,9 @@
 
 ## Purpose and scope
 
+This contract covers intrinsic results only. The functional notebook uses its
+own [analysis ZIP and run formats](functional-workflow.md#fair-result-artifacts).
+
 The intrinsic Marimo application can download the results currently present in
 its reactive graph as a versioned ZIP bundle. The bundle is a research-output
 artifact, unlike `.cache/`, which is an implementation detail used to avoid
@@ -13,13 +16,19 @@ A bundle may contain only the automatically calculated static results. If some
 or all requested expensive analyses have finished, their result tables are
 included too. `manifest.json` records each stage as `complete` or `not_run`, so
 a partial bundle cannot be mistaken for a complete intrinsic evaluation.
+`complete` means the stage's results were available for export, not that every
+locus succeeded or was evaluable.
 
 ## Bundle contract
+
+Open `INDEX.md` first for a plain-language guide to the files and analysis
+stages in that specific download.
 
 Bundle format version 1 always contains:
 
 | File | Meaning |
 | --- | --- |
+| `INDEX.md` | Linked guide to the files actually present, with their contents and the status of each analysis stage. |
 | `manifest.json` | Bundle format version, creation time, scheme identifier, stage status, submitted operational settings, input identities, tool/method and cache-reuse provenance, file hashes, missing-value conventions, and interpretation warning. |
 | `input_provenance.json` | Repository-relative archive path, archive size and SHA-256, the matching source-inventory record, explicit placeholder fields, and recorded-checksum comparison when available. |
 | `summary.json` | Compact scheme-wide static and available expensive-stage summaries, including active screening settings and tool/method provenance. |

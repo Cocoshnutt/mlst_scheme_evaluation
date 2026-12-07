@@ -1,0 +1,218 @@
+schema_version = 1
+dataset_id = "atb-yersinia-example-v1"
+title = "AllTheBacteria Yersinia functional-evaluation example"
+description = "Ten downloaded AllTheBacteria assemblies retained as a small functional-evaluation example for the Yersinia genus scheme."
+scheme_id = "cgmlst-yersinia-genus"
+created_date = "2026-11-24"
+dataset_version = "1"
+provenance_status = "incomplete"
+
+[[genomes]]
+genome_id = "SAMD00499917"
+scientific_name = "Yersinia enterocolitica subsp. palearctica"
+taxonomy_identifier = "unknown"
+assembly_accession = "ERZ25457742"
+source_url = "https://allthebacteria-assemblies.s3.eu-west-2.amazonaws.com/SAMD00499917.fa.gz"
+retrieved_date = "2026-11-24"
+local_path = "../../../.cache/functional/datasets/yersinia/assemblies/SAMD00499917.fa.gz"
+sha256 = "5ed5bf155d81cfe882885b4edc1f2dd749c4b7fa250523f716695ebc1f523e61"
+assembly_level = "unknown"
+contig_count = 212
+total_length_bp = 4525877
+n50_bp = 60612
+completeness_percentage = 100
+contamination_percentage = 0.19
+lineage = "unknown"
+inclusion_rationale = "Included in the curated ten-assembly project example; the original per-sample selection rationale was not recorded."
+source_license = "MIT designation in the AWS Registry of Open Data; underlying INSDC records remain subject to contributor and EMBL-EBI terms."
+source_citation = "Hunt et al., AllTheBacteria, doi:10.1101/2024.03.08.584059"
+notes = "atb_dataset=r0.2; run_accession=DRR388421; sylph_species=Yersinia enterocolitica; gc_content_source_fraction=0.47; n90_bp=13753; hq_filter=PASS; source_mlst_scheme=ypseudotuberculosis_achtman_3; source_mlst_status=PERFECT; source_mlst_st=850; selection_note=The original local example did not record a per-sample selection rationale."
+
+[[genomes]]
+genome_id = "SAMD00729695"
+scientific_name = "Yersinia pseudotuberculosis"
+taxonomy_identifier = "unknown"
+assembly_accession = "ERZ26912516"
+source_url = "https://allthebacteria-assemblies.s3.eu-west-2.amazonaws.com/SAMD00729695.fa.gz"
+retrieved_date = "2026-11-24"
+local_path = "../../../.cache/functional/datasets/yersinia/assemblies/SAMD00729695.fa.gz"
+sha256 = "8c1921ad19d2b908ad0b5a9c919b3c78bf3ac46f859eacabe1d96c5b9b9b5737"
+assembly_level = "unknown"
+contig_count = 155
+total_length_bp = 4666539
+n50_bp = 130746
+completeness_percentage = 100
+contamination_percentage = 0.12
+lineage = "unknown"
+inclusion_rationale = "Included in the curated ten-assembly project example; the original per-sample selection rationale was not recorded."
+source_license = "MIT designation in the AWS Registry of Open Data; underlying INSDC records remain subject to contributor and EMBL-EBI terms."
+source_citation = "Hunt et al., AllTheBacteria, doi:10.1101/2024.03.08.584059"
+notes = "atb_dataset=Incr_release.202505; run_accession=DRR527864; sylph_species=Yersinia pestis; gc_content_source_fraction=0.47; n90_bp=37215; hq_filter=PASS; source_mlst_scheme=not reported; source_mlst_status=not reported; source_mlst_st=not reported; selection_note=The original local example did not record a per-sample selection rationale."
+
+[[genomes]]
+genome_id = "SAMD00729696"
+scientific_name = "Yersinia pseudotuberculosis"
+taxonomy_identifier = "unknown"
+assembly_accession = "ERZ26912522"
+source_url = "https://allthebacteria-assemblies.s3.eu-west-2.amazonaws.com/SAMD00729696.fa.gz"
+retrieved_date = "2026-11-24"
+local_path = "../../../.cache/functional/datasets/yersinia/assemblies/SAMD00729696.fa.gz"
+sha256 = "5312b9912e0a1f659dd7414cf7a5100c65cd17532704a1a0ee60c8c4e8adaf74"
+assembly_level = "unknown"
+contig_count = 174
+total_length_bp = 4850759
+n50_bp = 166482
+completeness_percentage = 100
+contamination_percentage = 0.68
+lineage = "unknown"
+inclusion_rationale = "Included in the curated ten-assembly project example; the original per-sample selection rationale was not recorded."
+source_license = "MIT designation in the AWS Registry of Open Data; underlying INSDC records remain subject to contributor and EMBL-EBI terms."
+source_citation = "Hunt et al., AllTheBacteria, doi:10.1101/2024.03.08.584059"
+notes = "atb_dataset=Incr_release.202505; run_accession=DRR527865; sylph_species=Yersinia pestis; gc_content_source_fraction=0.48; n90_bp=44717; hq_filter=PASS; source_mlst_scheme=not reported; source_mlst_status=not reported; source_mlst_st=not reported; selection_note=The original local example did not record a per-sample selection rationale."
+
+[[genomes]]
+genome_id = "SAMD00729697"
+scientific_name = "Yersinia pseudotuberculosis"
+taxonomy_identifier = "unknown"
+assembly_accession = "ERZ26912528"
+source_url = "https://allthebacteria-assemblies.s3.eu-west-2.amazonaws.com/SAMD00729697.fa.gz"
+retrieved_date = "2026-11-24"
+local_path = "../../../.cache/functional/datasets/yersinia/assemblies/SAMD00729697.fa.gz"
+sha256 = "0a0588e40c14e7507be4fc9627589ef4b50a13e6f0cb0014fc21ec334e932502"
+assembly_level = "unknown"
+contig_count = 171
+total_length_bp = 4954838
+n50_bp = 101652
+completeness_percentage = 100
+contamination_percentage = 0.19
+lineage = "unknown"
+inclusion_rationale = "Included in the curated ten-assembly project example; the original per-sample selection rationale was not recorded."
+source_license = "MIT designation in the AWS Registry of Open Data; underlying INSDC records remain subject to contributor and EMBL-EBI terms."
+source_citation = "Hunt et al., AllTheBacteria, doi:10.1101/2024.03.08.584059"
+notes = "atb_dataset=Incr_release.202505; run_accession=DRR527866; sylph_species=Yersinia pestis; gc_content_source_fraction=0.48; n90_bp=35053; hq_filter=PASS; source_mlst_scheme=not reported; source_mlst_status=not reported; source_mlst_st=not reported; selection_note=The original local example did not record a per-sample selection rationale."
+
+[[genomes]]
+genome_id = "SAMD00729698"
+scientific_name = "Yersinia pseudotuberculosis"
+taxonomy_identifier = "unknown"
+assembly_accession = "ERZ26912534"
+source_url = "https://allthebacteria-assemblies.s3.eu-west-2.amazonaws.com/SAMD00729698.fa.gz"
+retrieved_date = "2026-11-24"
+local_path = "../../../.cache/functional/datasets/yersinia/assemblies/SAMD00729698.fa.gz"
+sha256 = "d43a533d56c609a7670a42c22d6177757e64b9a59e4badbc12bf4f8a65b2d716"
+assembly_level = "unknown"
+contig_count = 128
+total_length_bp = 4780961
+n50_bp = 175514
+completeness_percentage = 100
+contamination_percentage = 0.21
+lineage = "unknown"
+inclusion_rationale = "Included in the curated ten-assembly project example; the original per-sample selection rationale was not recorded."
+source_license = "MIT designation in the AWS Registry of Open Data; underlying INSDC records remain subject to contributor and EMBL-EBI terms."
+source_citation = "Hunt et al., AllTheBacteria, doi:10.1101/2024.03.08.584059"
+notes = "atb_dataset=Incr_release.202505; run_accession=DRR527867; sylph_species=Yersinia pestis; gc_content_source_fraction=0.47; n90_bp=56503; hq_filter=PASS; source_mlst_scheme=not reported; source_mlst_status=not reported; source_mlst_st=not reported; selection_note=The original local example did not record a per-sample selection rationale."
+
+[[genomes]]
+genome_id = "SAMD00729699"
+scientific_name = "Yersinia pseudotuberculosis"
+taxonomy_identifier = "unknown"
+assembly_accession = "ERZ26912542"
+source_url = "https://allthebacteria-assemblies.s3.eu-west-2.amazonaws.com/SAMD00729699.fa.gz"
+retrieved_date = "2026-11-24"
+local_path = "../../../.cache/functional/datasets/yersinia/assemblies/SAMD00729699.fa.gz"
+sha256 = "0f39afdb99394b4a1a2d3337beaf296f38bf0c1deca5e0533fb4e9d27f3bf140"
+assembly_level = "unknown"
+contig_count = 148
+total_length_bp = 4870445
+n50_bp = 222217
+completeness_percentage = 100
+contamination_percentage = 0.22
+lineage = "unknown"
+inclusion_rationale = "Included in the curated ten-assembly project example; the original per-sample selection rationale was not recorded."
+source_license = "MIT designation in the AWS Registry of Open Data; underlying INSDC records remain subject to contributor and EMBL-EBI terms."
+source_citation = "Hunt et al., AllTheBacteria, doi:10.1101/2024.03.08.584059"
+notes = "atb_dataset=Incr_release.202505; run_accession=DRR527868; sylph_species=Yersinia pestis; gc_content_source_fraction=0.48; n90_bp=45060; hq_filter=PASS; source_mlst_scheme=not reported; source_mlst_status=not reported; source_mlst_st=not reported; selection_note=The original local example did not record a per-sample selection rationale."
+
+[[genomes]]
+genome_id = "SAMD00729700"
+scientific_name = "Yersinia pseudotuberculosis"
+taxonomy_identifier = "unknown"
+assembly_accession = "ERZ26912550"
+source_url = "https://allthebacteria-assemblies.s3.eu-west-2.amazonaws.com/SAMD00729700.fa.gz"
+retrieved_date = "2026-11-24"
+local_path = "../../../.cache/functional/datasets/yersinia/assemblies/SAMD00729700.fa.gz"
+sha256 = "836c0dbc5d27fc227cace397d1d6e54ed5f1b2963ce3108b6d6e82f101438b2a"
+assembly_level = "unknown"
+contig_count = 171
+total_length_bp = 4867740
+n50_bp = 112263
+completeness_percentage = 100
+contamination_percentage = 0.43
+lineage = "unknown"
+inclusion_rationale = "Included in the curated ten-assembly project example; the original per-sample selection rationale was not recorded."
+source_license = "MIT designation in the AWS Registry of Open Data; underlying INSDC records remain subject to contributor and EMBL-EBI terms."
+source_citation = "Hunt et al., AllTheBacteria, doi:10.1101/2024.03.08.584059"
+notes = "atb_dataset=Incr_release.202505; run_accession=DRR527869; sylph_species=Yersinia pestis; gc_content_source_fraction=0.48; n90_bp=47379; hq_filter=PASS; source_mlst_scheme=not reported; source_mlst_status=not reported; source_mlst_st=not reported; selection_note=The original local example did not record a per-sample selection rationale."
+
+[[genomes]]
+genome_id = "SAMD00729701"
+scientific_name = "Yersinia pseudotuberculosis"
+taxonomy_identifier = "unknown"
+assembly_accession = "ERZ26912557"
+source_url = "https://allthebacteria-assemblies.s3.eu-west-2.amazonaws.com/SAMD00729701.fa.gz"
+retrieved_date = "2026-11-24"
+local_path = "../../../.cache/functional/datasets/yersinia/assemblies/SAMD00729701.fa.gz"
+sha256 = "632dd35428647fb0a2f76eb9ad717ec5b5be27f2f363268c2ffacc0ae5daf4b2"
+assembly_level = "unknown"
+contig_count = 124
+total_length_bp = 4799569
+n50_bp = 149714
+completeness_percentage = 100
+contamination_percentage = 0.21
+lineage = "unknown"
+inclusion_rationale = "Included in the curated ten-assembly project example; the original per-sample selection rationale was not recorded."
+source_license = "MIT designation in the AWS Registry of Open Data; underlying INSDC records remain subject to contributor and EMBL-EBI terms."
+source_citation = "Hunt et al., AllTheBacteria, doi:10.1101/2024.03.08.584059"
+notes = "atb_dataset=Incr_release.202505; run_accession=DRR527870; sylph_species=Yersinia pestis; gc_content_source_fraction=0.47; n90_bp=57502; hq_filter=PASS; source_mlst_scheme=not reported; source_mlst_status=not reported; source_mlst_st=not reported; selection_note=The original local example did not record a per-sample selection rationale."
+
+[[genomes]]
+genome_id = "SAMD00729702"
+scientific_name = "Yersinia pseudotuberculosis"
+taxonomy_identifier = "unknown"
+assembly_accession = "ERZ26912565"
+source_url = "https://allthebacteria-assemblies.s3.eu-west-2.amazonaws.com/SAMD00729702.fa.gz"
+retrieved_date = "2026-11-24"
+local_path = "../../../.cache/functional/datasets/yersinia/assemblies/SAMD00729702.fa.gz"
+sha256 = "d642469adeb9350cc605c1d0c405b86dd414387041b44c2a8528bc61ab66f7ba"
+assembly_level = "unknown"
+contig_count = 117
+total_length_bp = 4658367
+n50_bp = 246839
+completeness_percentage = 100
+contamination_percentage = 0.11
+lineage = "unknown"
+inclusion_rationale = "Included in the curated ten-assembly project example; the original per-sample selection rationale was not recorded."
+source_license = "MIT designation in the AWS Registry of Open Data; underlying INSDC records remain subject to contributor and EMBL-EBI terms."
+source_citation = "Hunt et al., AllTheBacteria, doi:10.1101/2024.03.08.584059"
+notes = "atb_dataset=Incr_release.202505; run_accession=DRR527871; sylph_species=Yersinia pestis; gc_content_source_fraction=0.47; n90_bp=47782; hq_filter=PASS; source_mlst_scheme=not reported; source_mlst_status=not reported; source_mlst_st=not reported; selection_note=The original local example did not record a per-sample selection rationale."
+
+[[genomes]]
+genome_id = "SAMD00729703"
+scientific_name = "Yersinia pseudotuberculosis"
+taxonomy_identifier = "unknown"
+assembly_accession = "ERZ26912572"
+source_url = "https://allthebacteria-assemblies.s3.eu-west-2.amazonaws.com/SAMD00729703.fa.gz"
+retrieved_date = "2026-11-24"
+local_path = "../../../.cache/functional/datasets/yersinia/assemblies/SAMD00729703.fa.gz"
+sha256 = "00aed70836188fad19ceeed231f93c97ae92beb0d29c6a969821fdac327b6c77"
+assembly_level = "unknown"
+contig_count = 209
+total_length_bp = 4943913
+n50_bp = 126778
+completeness_percentage = 100
+contamination_percentage = 0.34
+lineage = "unknown"
+inclusion_rationale = "Included in the curated ten-assembly project example; the original per-sample selection rationale was not recorded."
+source_license = "MIT designation in the AWS Registry of Open Data; underlying INSDC records remain subject to contributor and EMBL-EBI terms."
+source_citation = "Hunt et al., AllTheBacteria, doi:10.1101/2024.03.08.584059"
+notes = "atb_dataset=Incr_release.202505; run_accession=DRR527872; sylph_species=Yersinia pestis; gc_content_source_fraction=0.47; n90_bp=33195; hq_filter=PASS; source_mlst_scheme=not reported; source_mlst_status=not reported; source_mlst_st=not reported; selection_note=The original local example did not record a per-sample selection rationale."
