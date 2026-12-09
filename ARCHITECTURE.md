@@ -103,11 +103,11 @@ helpers from one another.
 
 ### Notebook dependency model
 
-Static analyses run automatically after scheme selection. MAFFT and BLAST
-cells are gated by individual controls and one complete-evaluation control.
-`scheme.overview` aggregates already available typed results, allowing the
-top-of-notebook overview to show static values immediately and requested
-results progressively. Rendering cells do not act as execution barriers.
+Static analyses run automatically after scheme selection and populate
+**Review the basics**. MAFFT and BLAST cells are gated by individual controls
+and one **Run all optional checks** control. `scheme.overview` aggregates
+available typed results for the notebook and export. Optional results appear
+as their checks finish; rendering cells do not act as execution barriers.
 
 Reactive classification thresholds are separate from expensive raw analyses.
 Changing a threshold updates overview and detail presentation while reusing

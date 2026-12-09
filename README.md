@@ -133,54 +133,49 @@ The genome-dependent Phase 2 dataset notebook is a separate application:
 uv run --locked marimo run notebooks/functional.py
 ```
 
-It submits, validates, and previews example, recursive assembly-directory, and
-TOML-manifest inputs through one normalized dataset contract. Yersinia is the
-default example and its assemblies remain outside Git. Confirming an
-unprovisioned example automatically runs the example-only adapter when
-`atb-cli` is installed; it never installs the external program. Invalid
-configurations do not publish a dataset to downstream cells. Once a dataset is
-valid, the notebook defaults to MiST for allele calling on registered MLST
-and cgMLST schemes. MLST sequence types are not assigned. Switch to chewBBACA
-to run or import cgMLST calls only. The notebook normalizes calls, reports
-completeness, prevalence, and multicopy evidence. Run both callers on the same
-cgMLST inputs, then compare them directly from typing history under **Review**.
-Use **Download** for one open, checksummed ZIP of the runs and assessments.
-For MiST setup and reporting details, see
-[`docs/functional-workflow.md`](docs/functional-workflow.md). Developer steps
-for extending either phase are in
-[`docs/adding-an-analysis.md`](docs/adding-an-analysis.md).
-The repository-level component boundaries and both notebook data flows are in
-[`ARCHITECTURE.md`](ARCHITECTURE.md).
+Follow **Set up → Run typing → Review → Download**:
 
-The selected mode displays only its applicable inputs. Example mode has one
-Yersinia/Corynebacterium selector; directory and manifest modes each have one
-path plus an optional checksum-recalculation control. The resulting summary
-explains dataset identity, validation findings, checksum-cache activity, and a
-bounded assembly preview. Clearing the functional cache also resets the active
-submission, session history and assessments; download first to retain them.
+1. **Set up** chooses the assemblies to test: a documented example, a folder
+   of FASTA assemblies, or a TOML sample manifest. Nothing is loaded before
+   confirmation. Confirming an unavailable example can fetch it with an
+   installed `atb-cli`; the notebook does not install that tool.
+2. **Run typing** chooses the scheme and how to obtain calls. MiST supports
+   MLST and cgMLST allele calling; it does not assign sequence types. Use
+   chewBBACA to run or import cgMLST calls.
+3. **Review results** starts with what was found for each sample and locus, and
+   distinguishes an absent call from a failed or unevaluated result. Compare
+   or validate retained runs without retyping, or resume a saved ZIP.
+4. **Download** builds one checksummed ZIP with the full available results,
+   assessments, and provenance. The main view summarizes results; expand
+   details to see technical settings, methods, and provenance in the notebook.
+
+Clearing the functional cache resets the active submission, retained runs, and
+assessments. Download first to keep them. The
+[functional workflow guide](docs/functional-workflow.md) covers input formats,
+MiST setup, comparison requirements, and output details. See
+[`ARCHITECTURE.md`](ARCHITECTURE.md) and the
+[extension guide](docs/adding-an-analysis.md) for developer details.
 
 ## Intrinsic evaluation usage
 
-After selecting a scheme, static summary, locus-statistics, and allele-table
-results load automatically. MAFFT and BLAST analyses run only when requested
-with their section controls. A single **Run complete intrinsic evaluation**
-control requests all currently implemented expensive intrinsic analyses, and
-compatible cached results are reused. The overview at the beginning updates
-progressively as requested stages finish; pending overview sections do not
-trigger computation.
+**Choose a scheme**, then **Review the basics**: length, DNA composition,
+coding quality, and diversity load automatically. Captions explain what to
+look for; open the detail views for supporting plots, measurements, and methods.
 
-The overview also offers **Download current evaluation bundle**. It exports
-only results already available in the notebook and never starts an expensive
-analysis. A static-only download is valid and explicitly marked as partial;
-run the complete intrinsic evaluation first when MAFFT and BLAST outputs are
-required. Open `INDEX.md` in the ZIP to see which results are included and
-where to find them. Internal cache files are not research outputs and are
-never included. See [`docs/fair-outputs.md`](docs/fair-outputs.md) for the file contract, FAIR
-principles, missing-value conventions, and the pre-publication provenance
-checklist.
+Under **Run optional checks**, request an alignment, a between-locus similarity
+check, or a representative coverage check, individually or together. Opening
+settings or reading the results does not start MAFFT or BLAST. Compatible
+cached results are reused.
 
-The expensive-analysis panel also provides one shared worker budget for MAFFT,
-BLASTn, and BLASTp. Its default is 80% of the logical CPUs available to the
+**Download** exports only results already available in the notebook. A
+static-only ZIP is valid and explicitly marked as partial. Open **Run
+provenance** for technical details in the notebook, or open `INDEX.md` and the
+provenance documents in the ZIP. Internal caches are never included. See
+[`docs/fair-outputs.md`](docs/fair-outputs.md) for the file contract, missing-value
+conventions, and pre-publication checklist.
+
+**Advanced settings** holds one shared worker budget for MAFFT, BLASTn, and
+BLASTp. Its default is 80% of the logical CPUs available to the
 Marimo process, rounded down to an even number when possible and never below
 one. This leaves some capacity for the operating system and behaves safely on
 small or CPU-constrained machines. The control can be reduced for shared or
@@ -313,15 +308,14 @@ uv run --locked python -m scheme.info PATH_TO_EXTRACTED_SCHEME --ml 300 --json
 The standard output includes scheme-wide counts and percentages for alleles
 below 80% and above 120% of their respective locus's modal length.
 
-Selecting a scheme in `notebooks/intrinsic.py` displays four locus-statistics
-panels in a clearly separated section beneath the scheme summary.
-`scheme/stats.py` provides the reusable calculations and Altair chart
-construction. Its results are cached inside the extracted scheme.
+The notebook groups locus statistics under **Length and composition**, with
+supporting plots in **More views**. `scheme/stats.py` calculates and caches
+these measurements; `scheme/charts.py` builds the plots.
 
-The notebook also displays a searchable, paginated allele-analysis table built
-by `scheme/allele_info.py`. The table follows the chewBBACA per-locus fields and
-reuses cached static metrics when the minimum allele length changes. The module
-can also emit the table data as JSON:
+**Coding quality and diversity** shows a searchable, paginated summary per
+locus. The full bundle retains the detailed coding fields from
+`scheme/allele_info.py`. Changing the minimum allele length reuses cached
+static metrics. The module can also emit its detailed results as JSON:
 
 ```console
 uv run --locked python -m scheme.allele_info PATH_TO_EXTRACTED_SCHEME --ml 201

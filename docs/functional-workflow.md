@@ -93,10 +93,13 @@ Start the independent application from the repository root:
 uv run --locked marimo run notebooks/functional.py
 ```
 
-Follow **Set up → Run → Review → Download**. Confirm the dataset in **Set up**,
-submit a caller and scheme in **Run**, then compare or validate retained runs in
-**Review**. Download one archive when ready. Changing the input mode updates
-the form but does not resolve or hash data until confirmation.
+Follow **Set up → Run typing → Review results → Download**. Confirm the dataset
+in **Set up**, then choose the scheme and how to obtain calls in **Run typing**.
+**Review results** explains what was measured and how to interpret it. You can compare
+or validate retained runs without calling alleles again, or resume a saved ZIP.
+Changing the input mode updates the form but does not resolve or hash data
+until confirmation. **Download** builds a single ZIP on request; it includes
+complete available results and provenance, not just the notebook previews.
 
 | Mode | Displayed inputs | Confirmation behavior |
 | --- | --- | --- |
@@ -109,14 +112,10 @@ sample identifiers. Use manifest mode when identifiers differ from filenames,
 checksums must be declared in advance, or provenance and assembly-quality
 metadata should be retained.
 
-After confirmation, the dataset summary and its **Assembly preview and
-provenance** details contain:
-
-1. status and content identity;
-2. checksum-cache hit, miss, and forced-recalculation counts;
-3. blocking validation errors and non-blocking provenance warnings; and
-4. a bounded 25-sample preview with normalized identifiers, paths, checksums,
-   cache status, and available metadata.
+After confirmation, check the dataset status and sample preview. Blocking
+errors prevent typing; a warning need not prevent it. Expand the technical
+details for paths, content identity, checksum-cache counts, and provenance.
+The sample preview is limited to 25 assemblies.
 
 The preview is not an exported result table and does not truncate the internal
 dataset. A configuration with blocking errors never publishes a downstream

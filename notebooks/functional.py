@@ -177,13 +177,15 @@ def _():
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
-    # Functional scheme performance
+    # Functional Scheme Evaluation
 
-    **Set up → Run → Review → Download**
+    A typing scheme lists DNA regions (*loci*) and their known sequence
+    versions (*alleles*). This notebook checks which alleles a caller can find
+    in your genome assemblies, rather than checking the scheme files alone.
 
-    Evaluate how your scheme calls alleles in an assembly dataset. Completed
-    runs stay available for comparison until you end the session or clear the
-    functional cache. Download a single archive when you are done.
+    Confirm a dataset, run or import typing, then review what was called.
+    Compare or validate runs only if needed. Download one ZIP to keep the
+    results or resume them in another session.
     """)
 
 
@@ -240,7 +242,12 @@ def _(
                 """
                 ## 1. Set up
 
-                Choose an assembly dataset and confirm it before typing.
+                ### Choose assemblies to test
+
+                Try an example, point to a folder of FASTA assemblies, or use a
+                TOML manifest for named samples and metadata. Confirm to check
+                the inputs before typing. The examples demonstrate the workflow;
+                they are not validation cohorts.
                 """
             ),
             dataset_mode_input,
@@ -282,11 +289,9 @@ def _(
                 full_width=True,
             )
         }
-        _description = mo.callout(
-            "Confirming automatically downloads any missing example "
-            "assemblies into .cache/functional/ with the installed atb-cli, "
-            "then verifies their manifest checksums.",
-            kind="info",
+        _description = mo.md(
+            "Confirmation reuses verified assemblies or downloads the example "
+            "if needed. Downloads require `atb-cli`."
         )
         _submit_label = "Confirm and prepare example dataset"
     elif _input_mode == "directory":
@@ -302,9 +307,8 @@ def _(
             ),
         }
         _description = mo.md(
-            "Relative paths are resolved from the repository root. FASTA "
-            "files are discovered recursively and the directory name becomes "
-            "the dataset identifier."
+            "FASTA files in this folder and its subfolders are used. "
+            "Each filename (without its FASTA extension) becomes a sample ID."
         )
         _submit_label = "Confirm assembly directory"
     else:
@@ -320,8 +324,8 @@ def _(
             ),
         }
         _description = mo.md(
-            "Relative manifest paths are resolved from the repository root; "
-            "assembly paths inside the manifest remain relative to its file."
+            "Use a TOML genome-set manifest to supply sample IDs, "
+            "assembly paths, expected checksums and optional metadata."
         )
         _submit_label = "Confirm sample manifest"
 
@@ -353,8 +357,25 @@ def _(
                 }
             )
 
+    if _input_mode == "example":
+        _layout = mo.ui.dictionary(_form_fields)
+    else:
+        _path_key = "assembly_directory" if _input_mode == "directory" else "sample_manifest"
+        _layout = mo.ui.batch(
+            mo.vstack([
+                mo.md("{" + _path_key + "}"),
+                mo.accordion({"Advanced dataset options": mo.vstack([
+                    mo.md(
+                        "Relative paths entered here start at the repository root. "
+                        "Assembly paths inside a manifest start at the manifest's folder."
+                    ),
+                    mo.md("{force_rehash}"),
+                ])}),
+            ]),
+            _form_fields,
+        )
     dataset_configuration_form = mo.ui.form(
-        mo.ui.dictionary(_form_fields),
+        _layout,
         submit_button_label=_submit_label,
         submit_button_tooltip=(
             "Resolve, validate, and publish this dataset to downstream cells."
@@ -382,7 +403,7 @@ def _(
     mo.stop(
         active_dataset_submission is None,
         mo.callout(
-            "Apply the dataset configuration to validate and preview it.",
+            "Dataset status: Not confirmed. Confirm the settings above to check your inputs.",
             kind="info",
         ),
     )
@@ -438,9 +459,7 @@ def _(
 def _(dataset_resolution, mo):
     resolved_dataset = dataset_resolution.dataset
     dataset_status_label = (
-        "Valid — ready for a typing importer"
-        if dataset_resolution.is_valid
-        else "Invalid — downstream execution is blocked"
+        "Ready" if dataset_resolution.is_valid else "Blocked — fix the input errors"
     )
     dataset_content_sha256 = (
         resolved_dataset.content_sha256
@@ -454,16 +473,14 @@ def _(dataset_resolution, mo):
             "Location": issue.location,
             "Action": issue.message,
         }
-        for issue in dataset_resolution.issues
+        for issue in sorted(dataset_resolution.issues, key=lambda issue: issue.severity != "error")[:100]
     ]
     issue_table = (
         mo.ui.table(
             issue_rows,
             label=(
-                "Table 1. Dataset validation findings. Severity distinguishes blocking "
-                "errors from non-blocking warnings; Code identifies the validation check; "
-                "Location identifies the affected input; Action describes the issue and "
-                "what to do when a fix is available."
+                f"Table 1. Showing {len(issue_rows):,} of {len(dataset_resolution.issues):,} findings. "
+                "Fix errors before typing; warnings do not stop a run."
             ),
             selection=None,
             pagination=True,
@@ -498,15 +515,8 @@ def _(dataset_resolution, mo):
         mo.ui.table(
             sample_preview_rows,
             label=(
-                "Table 2. Preview of up to 25 accessible assemblies. Sample ID identifies "
-                "the sample; Assembly is the resolved file path; Assembly SHA-256 is the "
-                "file checksum; Checksum Cache shows whether the checksum was reused or "
-                "computed. Scientific Name and Assembly Accession report the organism and "
-                "accession from the metadata. Total Length (bp) is the reported assembly "
-                "length; N50 (bp) is the length of the sequence that brings the cumulative "
-                "length to at least 50% when sequences are ordered longest first. "
-                "Completeness (%) and Contamination (%) are source-reported quality "
-                "estimates, not typing metrics."
+                "Table 2b. Assembly metadata and file checks. Quality estimates, when supplied, "
+                "come from the input metadata, not this typing evaluation."
             ),
             selection=None,
             pagination=True,
@@ -525,20 +535,35 @@ def _(dataset_resolution, mo):
             mo.md("### Confirmed dataset\n\nResults use the last confirmed configuration."),
             mo.md(
                 f"""
-                **{dataset_status_label}** · `{dataset_resolution.dataset_id or "Not supplied"}` ·
+                **Dataset status: {dataset_status_label}** · `{dataset_resolution.dataset_id or "Not supplied"}` ·
                 {len(dataset_resolution.resolved_samples):,} assemblies ·
                 {dataset_resolution.error_count:,} errors · {dataset_resolution.warning_count:,} warnings
                 """
             ),
-            issue_table if dataset_resolution.issues else None,
-            mo.accordion({"Assembly preview and provenance": mo.vstack([
+            mo.md("Open **Dataset findings** to see what needs fixing before typing.")
+            if dataset_resolution.error_count else None,
+            mo.accordion({"Dataset findings": issue_table}) if issue_rows else None,
+            mo.ui.table(
+                [
+                    {key: row[key] for key in ("Sample ID", "Scientific Name", "Assembly Accession")}
+                    for row in sample_preview_rows
+                ],
+                label=(
+                    f"Table 2a. Assembly preview ({len(sample_preview_rows):,} of "
+                    f"{len(dataset_resolution.resolved_samples):,}). Check that the sample IDs match your inputs."
+                ),
+                selection=None,
+                pagination=True,
+                page_size=10,
+                show_download=False,
+            ) if sample_preview_rows else mo.md("No accessible assemblies to preview."),
+            mo.accordion({"Assembly provenance and checksums": mo.vstack([
                 mo.md(f"""
                 - **Input:** `{dataset_resolution.input_mode}` · `{dataset_resolution.source_path}`
                 - **Dataset content SHA-256:** `{dataset_content_sha256}`
                 - **Checksum cache:** {dataset_resolution.checksum_cache_hit_count:,} hits,
                   {dataset_resolution.checksum_cache_miss_count:,} misses,
                   {dataset_resolution.checksum_forced_recompute_count:,} forced recalculations
-                - **Assembly preview:** {min(len(sample_preview_rows), 25):,} of {len(dataset_resolution.resolved_samples):,}
                 """),
                 sample_preview_table,
             ])}),
@@ -558,7 +583,7 @@ def _(
     mo.stop(selected_dataset_input_mode != "example")
     _selected_example_id = submitted_dataset_configuration["example_dataset"]
     if example_provisioning_result is None:
-        provisioning_heading = "Example data reused from the functional cache"
+        provisioning_heading = "Example assemblies ready"
         provisioning_detail = (
             "All manifest assemblies were already present and valid, so no "
             "download command was run."
@@ -602,24 +627,26 @@ def _(
             )
             provision_kind = "danger"
 
-    mo.callout(
-        mo.md(
-            f"""
-            **{provisioning_heading}**
-
-            {provisioning_detail}
-
-            - **Example:** `{_selected_example_id}`
-            - **atb-cli:** `{atb_version_display}`
-            - **Dataset valid:** `{dataset_resolution.is_valid}`
-
-            `atb-cli` is used only by example mode. Assembly-directory and
-            sample-manifest inputs never invoke it. Installation and licensing
-            notes are in `examples/functional_datasets/README.md`.
-            """
+    mo.vstack([
+        mo.callout(
+            mo.md(f"**{provisioning_heading}**" + (
+                " — install `atb-cli` and confirm again, or use custom assemblies."
+                if provision_kind == "warn" else ""
+            )),
+            kind=provision_kind,
         ),
-        kind=provision_kind,
-    )
+        mo.accordion({"Example source and preparation details": mo.vstack([
+            mo.plain_text(provisioning_detail),
+            mo.md(f"""
+                - **Example:** `{_selected_example_id}`
+                - **atb-cli:** `{atb_version_display}`
+                - **Dataset valid:** `{dataset_resolution.is_valid}`
+
+                See `examples/functional_datasets/README.md` for source rights,
+                attribution and installation. Custom inputs never invoke `atb-cli`.
+                """),
+        ])}),
+    ])
 
 
 @app.cell
@@ -659,6 +686,18 @@ def _(
     )
 
 
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md("""
+    ## 2. Run typing
+
+    Choose a caller and a registered scheme to find alleles in the confirmed
+    assemblies. MiST works with MLST and cgMLST; chewBBACA works with cgMLST
+    and can import its own saved calls. This notebook does not assign sequence
+    types (STs). Confirm a dataset in step 1 to enable typing.
+    """)
+
+
 @app.cell
 def _(functional_dataset, mo, set_active_typing_submission):
     mo.stop(functional_dataset is None)
@@ -669,21 +708,7 @@ def _(functional_dataset, mo, set_active_typing_submission):
         searchable=False,
         on_change=lambda _value: set_active_typing_submission(None),
     )
-    mo.vstack(
-        [
-            mo.md(
-                """
-                ## 2. Run typing
-
-                MiST supports allele calling for registered MLST and cgMLST
-                schemes; it does not assign sequence types (STs). chewBBACA
-                supports cgMLST only and can also import native results.
-                """
-            ),
-            typing_tool_input,
-        ],
-        gap=1,
-    )
+    mo.output.replace(typing_tool_input)
     return (typing_tool_input,)
 
 
@@ -756,7 +781,7 @@ def _(
 @app.cell(hide_code=True)
 def _(mo, typing_call_source_input, typing_tool_input):
     mo.stop(typing_tool_input.value != "chewbbaca")
-    mo.output.replace(mo.accordion({"Advanced: use existing chewBBACA calls": typing_call_source_input}))
+    mo.output.replace(typing_call_source_input)
 
 
 @app.cell
@@ -871,7 +896,14 @@ def _(
         validate=_validate_typing_configuration,
         on_change=_submit_typing_configuration,
     )
-    mo.output.replace(typing_configuration_form)
+    mo.vstack([
+        mo.md(
+            "Import calls already made for this dataset and scheme; this does not run typing."
+            if _call_source == "import"
+            else "Submit to call alleles or reuse compatible results. First runs can take longer."
+        ),
+        typing_configuration_form,
+    ])
     return (typing_configuration_form,)
 
 
@@ -902,7 +934,7 @@ def _(
     mo.stop(
         active_typing_submission is None,
         mo.callout(
-            "Submit a typing configuration to run or import functional calls.",
+            "Typing status: Not run for the current selection. Submit to run or import calls.",
             kind="info",
         ),
     )
@@ -939,8 +971,10 @@ def _(
         mo.stop(
             True,
             mo.callout(
-                "The registered scheme could not be resolved: "
-                f"{str(_scheme_error)[:2000]}",
+                mo.vstack([
+                    mo.md("**Typing status: Failed.** The registered scheme could not be opened."),
+                    mo.accordion({"Failure details": mo.plain_text(str(_scheme_error)[:2000])}),
+                ]),
                 kind="danger",
             ),
         )
@@ -980,7 +1014,10 @@ def _(
             mo.stop(
                 True,
                 mo.callout(
-                    f"MiST could not publish a result: {str(_typing_error)[:2000]}",
+                    mo.vstack([
+                        mo.md("**Typing status: Failed.** MiST did not publish calls."),
+                        mo.accordion({"Failure details": mo.plain_text(str(_typing_error)[:2000])}),
+                    ]),
                     kind="danger",
                 ),
             )
@@ -1035,8 +1072,10 @@ def _(
             mo.stop(
                 True,
                 mo.callout(
-                    "Functional typing failed before a result could be "
-                    f"published: {str(_typing_error)[:2000]}",
+                    mo.vstack([
+                        mo.md("**Typing status: Failed.** Functional typing failed before a result could be published."),
+                        mo.accordion({"Failure details": mo.plain_text(str(_typing_error)[:2000])}),
+                    ]),
                     kind="danger",
                 ),
             )
@@ -1081,8 +1120,10 @@ def _(
             mo.stop(
                 True,
                 mo.callout(
-                    "Native-result import failed before calls could be "
-                    f"published: {str(_typing_error)[:2000]}",
+                    mo.vstack([
+                        mo.md("**Import status: Failed.** No calls were published from the selected directory."),
+                        mo.accordion({"Failure details": mo.plain_text(str(_typing_error)[:2000])}),
+                    ]),
                     kind="danger",
                 ),
             )
@@ -1121,7 +1162,10 @@ def _(
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
-    ## 3. Review
+    ## 3. Review results
+
+    Check which genomes and loci yielded calls. Optional comparisons and
+    validation use retained results; they do not rerun typing.
     """)
 
 
@@ -1150,7 +1194,10 @@ def _(
             "Cache status": status.cache_status.replace("_", " ").title(),
             "Message": status.message,
         }
-        for status in functional_typing_result.sample_statuses
+        for status in sorted(
+            functional_typing_result.sample_statuses,
+            key=lambda status: (status.state != "tool_failure", status.sample_id),
+        )[:500]
     ]
     _genome_rows = [
         {
@@ -1166,7 +1213,14 @@ def _(
             "Excluded": summary.excluded_count,
             "Unevaluated": summary.unevaluated_count,
         }
-        for summary in functional_summaries.genomes
+        for summary in sorted(
+            functional_summaries.genomes,
+            key=lambda summary: (
+                summary.completeness_percentage is None,
+                summary.completeness_percentage or 0.0,
+                summary.sample_id,
+            ),
+        )[:500]
     ]
     _locus_rows = [
         {
@@ -1258,155 +1312,110 @@ def _(
             kind="warn",
         )
         if _warning_rows
-        else mo.md("")
+        else None
     )
+
+    def _preview_table(rows, caption, *, columns=None):
+        if not rows:
+            return mo.md(f"{caption} No rows available.")
+        return mo.ui.table(
+            rows if columns is None else [{key: row[key] for key in columns} for row in rows],
+            label=caption,
+            selection=None,
+            show_download=False,
+            pagination=True,
+            page_size=10,
+        )
+
     mo.vstack(
         [
             mo.md(
                 f"""
                 ### Latest typing result
 
-                - **Dataset:** `{functional_typing_result.dataset_id}`
-                - **Scheme:** `{functional_typing_result.scheme_id}`
-                - **Tool:** `{functional_typing_result.tool_id}`
-                  `{functional_typing_result.tool_version}`
-                - **Stage status:** **{_stage_status}**
-                - **Source loci:** {functional_summaries.dataset.source_locus_count:,}
-                - **Callable loci:** {functional_summaries.dataset.callable_locus_count:,}
-                - **Excluded loci:** {functional_summaries.dataset.excluded_locus_count:,}
-                - **Evaluated samples:** {functional_summaries.dataset.evaluated_sample_count:,}
-                - **Failed samples:** {functional_summaries.dataset.failed_sample_count:,}
+                **Stage status: {_stage_status}** · `{functional_typing_result.dataset_id}` ·
+                `{functional_typing_result.scheme_id}` · {functional_typing_result.tool_id}
+
+                **Samples:** {functional_summaries.dataset.evaluated_sample_count:,} evaluated ·
+                {functional_summaries.dataset.failed_sample_count:,} failed.
+                **Loci:** {functional_summaries.dataset.callable_locus_count:,} callable of
+                {functional_summaries.dataset.source_locus_count:,} in the scheme ·
+                {functional_summaries.dataset.excluded_locus_count:,} excluded.
+                **Warnings:** {len(functional_typing_result.warnings):,} (see execution details).
+
+                A call succeeds when the tool finds a known allele or reports a new one.
+                Absent, unclassified, partial and multicopy calls are evaluated but not
+                successful. Tool failures, exclusions and unevaluated calls do not count
+                toward the evaluated total. A blank means nothing was evaluated, not zero recovery.
                 """
             ),
             _mismatch_notice,
-            _warnings_notice,
-            mo.accordion({"Execution details and cache": mo.vstack([
-            mo.md(f"""
-                **Scheme SHA-256:** `{resolved_functional_scheme.content_sha256}`
-
-                **Operation cache:** `{typing_operation_cache_status}` — {typing_operation_message}
-
-                **Schema preparation:** {_preparation_text}
-
-                **Dependency versions:** {_dependency_version_text}
-
-                **Scientific parameters:**
-                `{functional_typing_result.scientific_parameters_json}`
-
-                **Operational parameters:**
-                `{functional_typing_result.operational_parameters_json}`
-
-                Registered scheme: **{selected_registered_scheme.organism_label}** ({selected_registered_scheme.scheme_type}).
-                Scientific parameters and operational CPU settings are retained
-                separately in the normalized result and export.
-                """
-            ),
-
-            mo.ui.table(
-                _status_rows,
-                label=(
-                    "Table 3. Typing execution and cache status by sample. Sample ID "
-                    "identifies the assembly sample; State is the typing outcome; Cache "
-                    "status shows whether the result was reused, recomputed, or not cached; "
-                    "Message gives diagnostics or details about result reuse."
-                ),
-                selection=None,
-                show_download=False,
-                pagination=True,
-                page_size=15,
-            ),
-            ])}),
-            mo.md("#### Per-genome completeness and call states"),
-            mo.ui.table(
-                _genome_rows,
-                label=(
-                    "Table 4. Typing completeness by genome. Sample ID identifies the "
-                    "assembly sample. Successful counts exact and novel calls; Evaluated "
-                    "denominator counts successful, absent, unclassified, partial, and "
-                    "multicopy loci. Completeness (%) is Successful divided by Evaluated "
-                    "denominator, expressed as a percentage. Absent, Unclassified, Partial, "
-                    "Multicopy, Tool failure, Excluded, and Unevaluated count loci in each "
-                    "call state; the last three do not enter the denominator."
-                ),
-                selection=None,
-                show_download=False,
-                pagination=True,
-                page_size=15,
-            ),
-            mo.accordion({"Locus, individual call and lineage details": mo.vstack([
             mo.md(
-                f"#### Per-locus prevalence and multicopy "
-                f"({len(_locus_rows):,} of {len(functional_summaries.loci):,})"
+                f"#### Check recovery by genome\n\n"
+                f"Showing {len(_genome_rows):,} of {len(functional_summaries.genomes):,} genomes, "
+                "lowest measured completeness first. See execution details for failed samples."
             ),
-            mo.ui.table(
-                _locus_rows,
-                label=(
-                    "Table 5. Allele-call prevalence and multicopy frequency by locus. "
-                    "Locus ID identifies the scheme locus. Successful counts genomes with "
-                    "an exact or novel call; Evaluated denominator counts these genomes "
-                    "plus those with absent, unclassified, partial, or multicopy calls. "
-                    "Prevalence (%) and Multicopy frequency (%) use that denominator and "
-                    "count successful and multicopy calls, respectively. Absent, Unclassified, "
-                    "Partial, Multicopy, Tool failure, Excluded, and Unevaluated count "
-                    "genomes in each call state; the last three do not enter the denominator."
-                ),
-                selection=None,
-                show_download=False,
-                pagination=True,
-                page_size=20,
+            _preview_table(
+                _genome_rows, "Table 3. Genome completeness: successful calls divided by evaluated loci. "
+                "Start with low completeness, then check the call states to see why.",
+                columns=("Sample ID", "Completeness (%)", "Successful", "Evaluated denominator", "Tool failure"),
             ),
             mo.md(
-                f"### Normalized-call preview "
-                f"({len(_call_rows):,} of {len(functional_typing_result.calls):,})"
+                f"#### Check recovery by locus\n\n"
+                f"Showing {len(_locus_rows):,} of {len(functional_summaries.loci):,} loci."
             ),
-            mo.ui.table(
-                _call_rows,
-                label=(
-                    "Table 6. Preview of normalized allele calls. Sample ID and Locus ID "
-                    "identify the assembly sample and scheme locus. State is the standardized "
-                    "call outcome; Allele ID identifies the assigned allele when available; "
-                    "Raw classification records the native or adapter category when "
-                    "available; Allele sequence SHA-256 is the digest of the called "
-                    "allele sequence when available. Absent means the caller reported "
-                    "‘locus not found’; Unclassified means it returned a row without a "
-                    "call classification (stored as `missing` in exports)."
-                ),
-                selection=None,
-                show_download=False,
-                pagination=True,
-                page_size=20,
+            _preview_table(
+                _locus_rows, "Table 4. Locus recovery and multicopy frequency: the shares of "
+                "evaluated genomes with a successful call or multiple hits, respectively.",
+                columns=("Locus ID", "Prevalence (%)", "Multicopy frequency (%)", "Evaluated denominator"),
             ),
-            mo.md("### Unsuccessful calls by lineage and locus"),
-            mo.md(
-                f"**{lineage_summary.lineage_count:,}** declared lineages. "
-                f"**{lineage_summary.unlabeled_sample_count:,}** samples without a "
-                "lineage label are omitted here but remain in the overall summaries."
-            ),
-            mo.vstack([
-                mo.md(
-                    f"Showing {len(_lineage_rows):,} of {len(lineage_summary.loci):,} "
-                    "lineage–locus pairs. The full table is in the result bundle."
-                ),
-                mo.ui.table(
-                    _lineage_rows,
-                    label=(
-                        "Table 7. Unsuccessful calls by lineage and locus. Lineage is the "
-                        "manifest label; Locus ID identifies the scheme locus. Samples "
-                        "counts all samples in that lineage; Evaluated denominator excludes "
-                        "tool failures, excluded calls, and unevaluated calls. Absent, "
-                        "Unclassified, Partial, and Multicopy count calls in each state. "
-                        "Unsuccessful (%) is their sum divided by Evaluated denominator, "
-                        "expressed as a percentage and unavailable when the denominator is zero."
+            mo.accordion({
+                "Call states and denominators": mo.vstack([
+                    mo.md(
+                        "**Absent** means the caller reported the locus was not found. **Unclassified** "
+                        "means no call classification was returned (`missing` in the ZIP). Neither "
+                        "is the same as a tool failure, an excluded locus, or a call not evaluated."
                     ),
-                    selection=None,
-                    show_download=False,
-                    pagination=True,
-                    page_size=20,
-                ),
-            ]) if _lineage_rows else mo.md(
-                "Lineage summaries are unavailable: no samples have declared lineage labels."
-            ),
-            ])}),
+                    _preview_table(_genome_rows, "Table 5. Call-state counts by genome (same preview as Table 3)."),
+                    _preview_table(_locus_rows, "Table 6. Call-state counts by locus (same preview as Table 4)."),
+                ]),
+                "Individual calls and lineage summaries": mo.vstack([
+                    mo.md(
+                        f"Showing {len(_call_rows):,} of {len(functional_typing_result.calls):,} calls. "
+                        "Download the ZIP for full tables."
+                    ),
+                    _preview_table(_call_rows, "Table 7. Normalized calls with native classifications and sequence digests when available."),
+                    mo.md(
+                        f"**{lineage_summary.lineage_count:,}** declared lineages; "
+                        f"**{lineage_summary.unlabeled_sample_count:,}** unlabeled samples stay "
+                        "in the overall results but are omitted here."
+                    ),
+                    mo.md(f"Showing {len(_lineage_rows):,} of {len(lineage_summary.loci):,} lineage–locus pairs.")
+                    if _lineage_rows else None,
+                    _preview_table(
+                        _lineage_rows, "Table 8. Unsuccessful calls by lineage: absent, unclassified, "
+                        "partial and multicopy calls divided by evaluated genomes in that lineage.",
+                    ) if _lineage_rows else mo.md(
+                        "Lineage summaries unavailable: no samples have declared lineage labels."
+                    ),
+                ]),
+                "Execution details, cache and warnings": mo.vstack([
+                    mo.md(f"""
+                        - **Caller version:** `{functional_typing_result.tool_version}`
+                        - **Scheme:** {selected_registered_scheme.organism_label} ({selected_registered_scheme.scheme_type})
+                        - **Scheme SHA-256:** `{resolved_functional_scheme.content_sha256}`
+                        - **Operation cache:** `{typing_operation_cache_status}` — {typing_operation_message}
+                        - **Schema preparation:** {_preparation_text}
+                        - **Dependency versions:** {_dependency_version_text}
+                        - **Scientific parameters:** `{functional_typing_result.scientific_parameters_json}`
+                        - **Operational parameters:** `{functional_typing_result.operational_parameters_json}`
+
+                        Showing {len(_status_rows):,} of {len(functional_typing_result.sample_statuses):,} sample statuses.
+                        """),
+                    _warnings_notice,
+                    _preview_table(_status_rows, "Table 9. Execution and cache status by sample. Use Message to investigate failures."),
+                ]),
+            }),
         ],
         gap=1,
     )
@@ -1494,11 +1503,24 @@ def _(
     try:
         _run_bundle = _build_functional_evaluation_bundle()
     except (OSError, ValueError) as _error:
-        mo.stop(True, mo.callout(f"Could not retain the run for download: {_error}", kind="danger"))
+        mo.stop(True, mo.vstack([
+            mo.callout("Run retention failed. Calls are shown above but this run is not in the ZIP.", kind="danger"),
+            mo.accordion({"Failure details": mo.plain_text(str(_error))}),
+        ]))
     set_recent_typing_results(lambda runs: {
         **runs,
         active_typing_submission["run_id"]: (functional_typing_result, _run_bundle),
     })
+    _sample_sources = (*_sample_citations, *_sample_licenses)
+    mo.accordion({"Sources, citations and licenses": mo.vstack([
+        mo.md(f"**Assemblies** · showing {min(10, len(_sample_sources)):,} of {len(_sample_sources):,} source records"),
+        mo.plain_text("\n".join(_sample_sources[:10]) or "Not supplied"),
+        mo.md("**Scheme**"),
+        mo.plain_text("\n".join(str(item) for item in (_scheme_citation, _scheme_license) if item) or "Not supplied"),
+        mo.md("**Typing tool**"),
+        mo.plain_text(f"{_tool_citation}\n{_tool_license}"),
+        mo.md("See the run ZIP inside the analysis archive for full input and run provenance."),
+    ])})
 
 
 @app.cell(hide_code=True)
@@ -1555,16 +1577,21 @@ def _(get_recent_typing_results, get_resumed_analyses, get_run_failures, mo):
     for _run_id, (_run, _) in review_runs.items():
         _total = len(_run.sample_statuses)
         _successful = sum(status.state == "success" for status in _run.sample_statuses)
-        _status = "Complete" if _total and _successful == _total else ("Partial" if _successful else "No successful samples")
+        _status = (
+            "Complete" if _total and _successful == _total else
+            "Partial" if _successful else
+            "Failed — no calls from successful samples"
+            if any(status.state == "tool_failure" for status in _run.sample_statuses) else
+            "Unevaluated"
+        )
         _rows.append({"Run": review_run_labels[_run_id], "Status": _status, "Successful samples": f"{_successful}/{_total}"})
     for _failure in get_run_failures().values():
         _rows.append({"Run": f"{_failure['dataset']} · {_failure['scheme']} · {_failure['caller']}", "Status": "Failed before calls were published", "Successful samples": "—"})
     mo.vstack([
         mo.md("### Typing history\n\nCompare retained runs directly in this notebook."),
         mo.ui.table(_rows, selection=None, show_download=False, label=(
-            "Table 8. Typing history. Run gives the dataset, scheme and caller. Status describes "
-            "execution, not call completeness. Successful samples shows how many sample typing "
-            "operations completed out of those submitted."
+            "Table 10. Typing history. Successful samples completed typing; that does not mean "
+            "every locus received a call."
         )) if _rows else mo.md("No typing runs yet. Run typing above or resume a saved analysis."),
     ])
     return review_run_labels, review_runs
@@ -1574,7 +1601,10 @@ def _(get_recent_typing_results, get_resumed_analyses, get_run_failures, mo):
 def _(mo, review_runs):
     from itertools import combinations as _combinations
 
-    mo.stop(len(review_runs) < 2, mo.md("### Compare runs\n\nComplete or resume two typing runs to compare them."))
+    mo.stop(
+        len(review_runs) < 2,
+        mo.md("**Compare runs (optional): Unavailable.** Complete or resume two runs to compare them."),
+    )
     _candidates = {mode: [] for mode in ("callers", "schemes", "repeat", "depth")}
     for (_left_id, (_left, _)), (_right_id, (_right, _)) in _combinations(review_runs.items(), 2):
         _same_scheme = (_left.scheme_id, _left.scheme_content_sha256) == (
@@ -1604,16 +1634,24 @@ def _(mo, review_runs):
         value=next((label for label, mode in _mode_labels.items() if _candidates[mode]), None),
         label="Comparison type",
     )
-    mo.vstack([mo.md("### Compare runs"), comparison_mode_input])
+    mo.vstack([
+        mo.md("### Compare retained runs (optional)\n\nChoose a comparison type and two runs. No new allele calls are made."),
+        comparison_mode_input,
+    ])
     return comparison_candidates, comparison_mode_input
 
 
 @app.cell(hide_code=True)
 def _(comparison_candidates, comparison_mode_input, mo, review_run_labels):
     _mode = comparison_mode_input.value
-    mo.stop(_mode is None, mo.md("Choose a comparison type."))
-    _pairs = comparison_candidates[_mode]
-    mo.stop(not _pairs, mo.callout("No compatible runs for this comparison type.", kind="info"))
+    _pairs = comparison_candidates.get(_mode, [])
+    mo.stop(
+        not _pairs,
+        mo.md(
+            "**Comparison status: Unavailable.** No compatible pair for this type."
+            if _mode else "**Comparison status: Not run.** Choose a comparison type to check compatibility."
+        ),
+    )
     _default = _pairs[0] if len(_pairs) == 1 else (None, None)
     _participating = {run_id for pair in _pairs for run_id in pair}
     _options = {label: run_id for run_id, label in review_run_labels.items() if run_id in _participating}
@@ -1623,17 +1661,26 @@ def _(comparison_candidates, comparison_mode_input, mo, review_run_labels):
         )
         for side, run_id in zip(("left", "right"), _default, strict=True)
     }
-    _fields["minimum"] = mo.ui.number(start=1, step=1, value=1, label="Minimum shared loci for distances")
+    _primary = [mo.md("{left}"), mo.md("{right}")]
     if _mode == "depth":
         _fields["pairs"] = mo.ui.file(filetypes=[".tsv"], label="Required depth pairing TSV")
-        mo.output.append(mo.md("Pair samples with `left_sample_id`, `right_sample_id`, `left_depth`, and `right_depth`."))
+        _primary.extend([
+            mo.md("Pair samples with `left_sample_id`, `right_sample_id`, `left_depth`, and `right_depth`."),
+            mo.md("{pairs}"),
+        ])
     if _mode == "schemes":
+        _fields["minimum"] = mo.ui.number(start=1, step=1, value=1, label="Minimum comparable loci per sample pair")
         _fields["loci"] = mo.ui.file(filetypes=[".tsv"], label="Optional verified locus map TSV")
-        mo.output.append(mo.md("Without a map, compare completeness and distances, not individual loci. A map uses `left_locus_id` and `right_locus_id`."))
+        _primary.append(mo.accordion({"Advanced comparison options": mo.vstack([
+            mo.md("{minimum}"),
+            mo.md("Without a map, compare completeness and distances, not individual loci. A map uses `left_locus_id` and `right_locus_id`."),
+            mo.md("{loci}"),
+        ])}))
     saved_comparison_form = mo.ui.form(
-        mo.ui.dictionary(_fields), submit_button_label="Compare selected runs"
+        mo.ui.batch(mo.vstack(_primary), _fields),
+        submit_button_label="Compare selected runs",
     )
-    mo.output.append(saved_comparison_form)
+    mo.vstack([saved_comparison_form])
     return (saved_comparison_form,)
 
 
@@ -1642,16 +1689,19 @@ def _(comparison_mode_input, functional_run_comparison, mo, review_runs, saved_c
     from dataclasses import replace as _replace
 
     _configuration = saved_comparison_form.value
-    mo.stop(_configuration is None)
+    mo.stop(
+        _configuration is None,
+        mo.md("**Comparison status: Not run.** Submit a pair to compare it."),
+    )
     mo.stop(
         not _configuration["left"] or not _configuration["right"]
         or _configuration["left"] == _configuration["right"],
-        mo.callout("Select two different typing runs.", kind="warn"),
+        mo.callout("Comparison status: Blocked. Select two different typing runs.", kind="warn"),
     )
-    _minimum = _configuration["minimum"]
+    _minimum = _configuration.get("minimum", 1)
     mo.stop(
         _minimum is None or _minimum < 1 or _minimum % 1 != 0,
-        mo.callout("Enter a positive whole number of shared loci.", kind="warn"),
+        mo.callout("Comparison status: Blocked. Enter a positive whole number of comparable loci.", kind="warn"),
     )
 
     def _optional_tsv(key):
@@ -1681,7 +1731,10 @@ def _(comparison_mode_input, functional_run_comparison, mo, review_runs, saved_c
             })
     except (KeyError, ValueError, OSError) as _error:
         set_assessments(lambda items: {**items, _assessment_id: ({**_stage, "status": "failed"}, None)})
-        mo.stop(True, mo.callout(f"Cannot compare selected runs: {_error}", kind="warn"))
+        mo.stop(True, mo.vstack([
+            mo.callout("Comparison status: Failed. Check the selected runs and any mapping or pairing file.", kind="warn"),
+            mo.accordion({"Failure details": mo.plain_text(str(_error))}),
+        ]))
 
     set_assessments(lambda items: {
         **items, _assessment_id: (
@@ -1707,18 +1760,31 @@ def _(comparison_mode_input, functional_run_comparison, mo, review_runs, saved_c
         return "unavailable" if value is None else f"{value:.1f}%"
 
     _notices = [mo.md(
-        f"**{_report.summary['paired_sample_count']:,} paired samples** · "
-        f"**Call-state agreement:** {_agreement('state_agreement_percentage')} · "
-        f"**Sequence agreement:** {_agreement('hash_agreement_percentage')}\n\n"
-        "Agreement is not accuracy. Neither run is treated as ground truth."
+        "### Comparison result\n\n"
+        f"**Comparison status: Complete** · **{_report.summary['paired_sample_count']:,} paired samples**"
     )]
+    _without_locus_map = _report.mode == "schemes" and not _report.summary["mapped_locus_count"]
+    if _without_locus_map:
+        _notices.append(mo.md(
+            "Compare overall recovery and sample distances below. Supply a verified locus map "
+            "to compare individual loci across schemes."
+        ))
+    else:
+        _loci_text = " at mapped loci" if _report.mode == "schemes" else ""
+        _notices.append(mo.md(
+            f"**Call-state agreement:** {_agreement('state_agreement_percentage')} · "
+            f"**Sequence agreement:** {_agreement('hash_agreement_percentage')}\n\n"
+            f"State agreement compares calls evaluated by both runs{_loci_text}. Sequence agreement "
+            "asks whether the DNA matches where both runs found an allele and its sequence is known. "
+            "If no calls qualify, agreement is unavailable, not zero. Neither run is ground truth."
+        ))
     if _report.mode == "callers" and (_left.native_input_sha256 or _right.native_input_sha256):
         _notices.append(mo.callout(
             "Native imports are linked by sample ID and do not independently verify which assembly bytes were used.",
             kind="info",
         ))
     if not _report.sample_rows:
-        _notices.append(mo.callout("No samples were paired. See the overlap report for details.", kind="warn"))
+        _notices.append(mo.callout("No samples were paired. Open comparison details for overlap counts.", kind="warn"))
     if _report.mode == "repeat":
         _notices.append(mo.callout(
             "Matching results do not prove independent execution. For a controlled repeat, "
@@ -1730,36 +1796,59 @@ def _(comparison_mode_input, functional_run_comparison, mo, review_runs, saved_c
             "Second sample": _row["right_sample_id"],
             "First completeness (%)": _row["left_completeness_percentage"],
             "Second completeness (%)": _row["right_completeness_percentage"],
-            "State agreement (%)": _row["state_agreement_percentage"],
-            "Sequence agreement (%)": _row["hash_agreement_percentage"],
+            **({} if _without_locus_map else {
+                "State agreement (%)": _row["state_agreement_percentage"],
+                "Sequence agreement (%)": _row["hash_agreement_percentage"],
+            }),
         }
         for _row in _report.sample_rows[:25]
     ]
+    _distances = [
+        {
+            "Sample A": row["sample_a_id"],
+            "Sample B": row["sample_b_id"],
+            "First distance (%)": row["left_distance_percentage"],
+            "Second distance (%)": row["right_distance_percentage"],
+        }
+        for row in _report.distance_rows[:25]
+    ]
     mo.vstack([
-        mo.ui.table(
-            _run_rows,
-            selection=None,
-            show_download=False,
-            label=(
-                "Table 9. Compared typing runs. Side indicates selection order; Dataset and "
-                "Scheme identify the inputs; Caller and Version identify the software; "
-                "Samples counts submitted samples; Scientific settings lists the calling parameters."
-            ),
-        ),
         *_notices,
-        mo.accordion({"Comparison counts and denominators": mo.json(_report.summary)}),
-        *([mo.ui.table(
+        mo.md(
+            f"**First:** {_left.dataset_id} · {_left.scheme_id} · {_left.tool_id}  \n"
+            f"**Second:** {_right.dataset_id} · {_right.scheme_id} · {_right.tool_id}"
+        ),
+        mo.ui.table(
             _sample_preview,
             selection=None,
             show_download=False,
             label=(
-                "Table 10. Comparison preview for up to 25 paired samples. First and Second "
-                "sample identify the assemblies in selection order; completeness is the share of "
-                "evaluated loci with successful calls in each run; state agreement is the share "
-                "of jointly evaluated mapped calls with the same state; sequence agreement is the "
-                "share of calls with comparable sequence hashes that match. Blank means unavailable."
+                f"Table 11a. Showing {len(_sample_preview):,} of {len(_report.sample_rows):,} paired samples. "
+                "Each run keeps its own completeness denominator."
+                + ("" if _without_locus_map else " Blank agreement means unavailable.")
             ),
-        )] if _sample_preview else []),
+        ) if _sample_preview else None,
+        mo.md(
+            f"**Distances in both schemes:** {_report.summary['jointly_available_distance_pair_count']:,} "
+            f"of {_report.summary['distance_pair_count']:,} sample pairs."
+        ) if _report.mode == "schemes" else None,
+        mo.ui.table(
+            _distances,
+            selection=None,
+            show_download=False,
+            label=(
+                f"Table 11b. Showing {len(_distances):,} of {len(_report.distance_rows):,} sample pairs. "
+                "Distance is the share of comparable loci that differ within each scheme. "
+                "A blank means too few comparable loci, not identical samples."
+            ),
+        ) if _distances else None,
+        mo.accordion({"Comparison details: runs, overlap and denominators": mo.vstack([
+            mo.ui.table(
+                _run_rows, selection=None, show_download=False,
+                label="Table 12. Inputs, caller versions and scientific settings for the compared runs.",
+            ),
+            mo.json(_report.summary),
+        ])}),
     ])
 
 
@@ -1771,7 +1860,7 @@ def _(mo, review_run_labels):
             value=next(iter(review_run_labels.values())) if len(review_run_labels) == 1 else None,
             label="Typing run for distances (optional for trees only)",
         ),
-        "minimum": mo.ui.number(start=1, step=1, value=1, label="Minimum shared loci"),
+        "minimum": mo.ui.number(start=1, step=1, value=1, label="Minimum comparable loci per sample pair"),
         "groups": mo.ui.file(filetypes=[".tsv"], label="Known group labels TSV (optional)"),
         "threshold": mo.ui.text(label="Maximum distance (%) for grouping; no default"),
         "scheme_tree": mo.ui.file(filetypes=[".newick", ".nwk", ".tree"], label="Scheme-derived Newick tree"),
@@ -1780,12 +1869,15 @@ def _(mo, review_run_labels):
     saved_validation_form = mo.ui.form(
         mo.ui.dictionary(_fields), submit_button_label="Run validation"
     )
-    mo.accordion({"Optional: distances, known groups and reference trees": mo.vstack([
+    mo.accordion({"Validate results (optional)": mo.vstack([
         mo.md("""
-        Select a run for allelic distances, or supply two Newick files for tree
-        congruence. To assess known groups, supply a `sample_id`, `group_id` TSV
-        and a distance threshold. Empty or `unknown` groups are ungrouped, not
-        a shared group. The threshold is not a general outbreak rule.
+        Select a run to see how often samples differ where both have calls
+        that can be matched by DNA sequence or, for exact MiST calls, by scheme
+        allele ID. Add a `sample_id`, `group_id` TSV and a distance threshold to
+        check whether same-group samples are closer than different-group samples.
+        For tree agreement, supply both Newick tree files;
+        you do not need a typing run for that check. Blank or `unknown` group
+        labels are unassigned. The threshold is not a general outbreak rule.
         """),
         saved_validation_form,
     ])})
@@ -1800,7 +1892,10 @@ def _(functional_validation, json, mo, review_runs, saved_validation_form, set_a
     from dataclasses import asdict as _asdict
 
     _configuration = saved_validation_form.value
-    mo.stop(_configuration is None)
+    mo.stop(
+        _configuration is None,
+        mo.md("**Validation status: Not run.** Submit a run or two trees to validate them."),
+    )
     _files = {
         _key: _configuration[_key][0]
         for _key in ("groups", "scheme_tree", "reference_tree")
@@ -1869,20 +1964,23 @@ def _(functional_validation, json, mo, review_runs, saved_validation_form, set_a
             _panels.extend([
                 mo.md(
                     f"**Allelic distances:** {len(_distances) - _unavailable:,} of "
-                    f"{len(_distances):,} pairs have at least {_minimum:,.0f} "
-                    "comparable loci. The full analysis archive includes every pair."
+                    f"{len(_distances):,} pairs have at least {_minimum:,.0f} comparable loci. "
+                    f"**{_unavailable:,} unavailable**; these are not zero-distance pairs."
                 ),
                 mo.ui.table(
                     _histogram,
                     selection=None,
                     show_download=False,
                     label=(
-                        "Table 11. Allelic-distance distribution. Distance range (%) lists "
-                        "bins for the percentage of comparable loci that differ; Sample "
-                        "pairs counts pairs in each bin. Unavailable pairs are not binned."
+                        "Table 13. Allelic distances. Each bin counts pairs by the share of their "
+                        "comparable loci that differ. Unavailable pairs are not binned."
                     ),
                 ),
             ])
+            if not _distances or _unavailable == len(_distances):
+                _panels.append(mo.md(
+                    "**Distances unavailable.** No sample pairs have enough comparable loci."
+                ))
         if "groups" in _files:
             try:
                 _threshold = float(_configuration["threshold"])
@@ -1907,7 +2005,18 @@ def _(functional_validation, json, mo, review_runs, saved_validation_form, set_a
             )
             _result["known_group_maximum_distance_percentage"] = _threshold
             _result["known_group_concordance"] = _asdict(_concordance)
-            _panels.extend([mo.md("### Known-group concordance"), mo.json(_result["known_group_concordance"])])
+            _panels.extend([
+                mo.md(
+                    f"#### Known groups\n\nAt a distance of **{_threshold:g}%** or less, "
+                    f"**{_concordance.within_group_close_pair_count:,} of "
+                    f"{_concordance.within_group_pair_count:,}** eligible same-group pairs "
+                    "were close, compared with "
+                    f"**{_concordance.between_group_close_pair_count:,} of "
+                    f"{_concordance.between_group_pair_count:,}** eligible different-group pairs. "
+                    "Unassigned groups and unavailable distances do not count as negative evidence."
+                ),
+                mo.accordion({"Known-group counts and denominators": mo.json(_result["known_group_concordance"])}),
+            ])
             if not _concordance.within_group_pair_count or not _concordance.between_group_pair_count:
                 _panels.append(mo.callout(
                     "A two-sided assessment requires both eligible within-group pairs and "
@@ -1920,18 +2029,30 @@ def _(functional_validation, json, mo, review_runs, saved_validation_form, set_a
                 _files["reference_tree"].contents.decode("utf-8-sig"),
             ))
             _result["tree_congruence"] = _tree_comparison
-            _panels.extend([mo.md("### Reference tree congruence"), mo.json({
-                _key: len(_value) if _key.endswith("_tip_ids") else _value
-                for _key, _value in _tree_comparison.items()
-            })])
+            _panels.extend([
+                mo.md(
+                    "#### Reference trees\n\n"
+                    f"**{len(_tree_comparison['shared_tip_ids']):,} shared tips.** "
+                    f"Robinson–Foulds distance: **{_tree_comparison['robinson_foulds_distance']:,}** "
+                    "(the number of ways one tree divides samples into two groups that the other tree lacks). "
+                    "Only samples present in both trees are compared; root placement is ignored."
+                ),
+                mo.accordion({"Tree overlap and split counts": mo.json({
+                    _key: len(_value) if _key.endswith("_tip_ids") else _value
+                    for _key, _value in _tree_comparison.items()
+                })}),
+            ])
             if len(_tree_comparison["shared_tip_ids"]) < 4:
                 _panels.append(mo.callout(
-                    "Fewer than four tips overlap. A zero Robinson–Foulds distance here "
-                    "does not establish topological agreement.", kind="warn",
+                    "Fewer than four samples overlap. A distance of zero here does not show "
+                    "that the trees group samples the same way.", kind="warn",
                 ))
     except (KeyError, ValueError, OSError, _csv.Error) as _error:
         set_assessments(lambda items: {**items, _assessment_id: ({**_stage, "status": "failed"}, None)})
-        mo.stop(True, mo.callout(f"Cannot validate selected inputs: {_error}", kind="warn"))
+        mo.stop(True, mo.vstack([
+            mo.callout("Validation status: Failed. Check the selected run and supplied files.", kind="warn"),
+            mo.accordion({"Failure details": mo.plain_text(str(_error))}),
+        ]))
 
     def _build_validation_report():
         return json.dumps(
@@ -1943,7 +2064,7 @@ def _(functional_validation, json, mo, review_runs, saved_validation_form, set_a
     set_assessments(lambda items: {
         **items, _assessment_id: ({**_stage, "status": "complete"}, _build_validation_report),
     })
-    mo.vstack(_panels)
+    mo.vstack([mo.md("### Validation result\n\n**Validation status: Complete**"), *_panels])
 
 
 @app.cell(hide_code=True)
@@ -2004,19 +2125,33 @@ def _(functional_analysis_bundle, get_assessments, get_resumed_analyses, get_run
     _completed = sum(build is not None for _, build in _assessment_builders.values())
     _count = len(_comparisons) + len(_validations) + _completed
     _can_export = bool(_stages["runs"] or _stages["assessments"] or _count)
+    _not_run = ", ".join(stage.title() for stage in _stages["not_run"]) or "None"
+    _without_results = sum(
+        isinstance(record, dict) and record.get("status") == "failed" and not record.get("artifact")
+        for records in (_stages["runs"], _stages["assessments"])
+        for record in records.values()
+    )
     mo.vstack([
         mo.md("## 4. Download"),
         mo.md(
-            f"Includes **{len(review_runs):,} typing runs** and **{_count:,} completed comparisons "
-            "or validations**. The ZIP also records unsuccessful attempts and stages not run. "
-            "It contains calls, summaries, and provenance—not assemblies or caches."
-        ) if _can_export else mo.md("Run typing or a validation to make an analysis archive available."),
+            f"**Included:** {len(review_runs):,} typing runs and {_count:,} completed comparisons or validations.\n\n"
+            f"**Not run:** {_not_run}.\n\n"
+            f"**Failed without a result:** {_without_results:,} attempts (status records only).\n\n"
+            "The ZIP includes full results, provenance and checksums, not assemblies or caches. "
+            "Downloading does not rerun typing or assessments."
+        ) if _can_export else mo.md("**Archive status: Not available yet.** Run or resume typing, or run a validation."),
         mo.download(
             data=_build_analysis,
             filename="functional-analysis.zip",
             mimetype="application/zip",
             label="Download full functional analysis",
         ) if _can_export else None,
+        mo.accordion({"What is in the archive?": mo.md(
+            "`manifest.json` lists the archive contents and checksums. `stages.json` "
+            "records what completed, failed or was not run. Inside `runs/`, each run ZIP "
+            "contains the full call and summary tables and `run_provenance.json`. "
+            "Completed assessments are saved under `comparisons/` and `validations/`."
+        )}) if _can_export else None,
     ])
 
 
