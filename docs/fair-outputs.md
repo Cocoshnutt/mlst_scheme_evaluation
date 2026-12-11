@@ -53,6 +53,11 @@ not an empty cell. Tuple, list, and nested dataclass fields are represented as
 compact JSON inside a TSV cell. This retains typed evidence without creating a
 large collection of sparsely useful secondary tables. Field names are stable,
 machine-readable identifiers taken from the public result dataclasses.
+Within a bundle, join per-locus tables on `locus_name`: the ID keeps the
+scheme-relative directories and drops the recognized FASTA suffix, including
+compression (for example, `alleles/example.fasta.gz` becomes `alleles/example`).
+Older bundles can contain the suffix in `locus_statistics.tsv` only; export a
+new bundle or remove the recognized suffix from that column before joining.
 
 The bundle records the screening thresholds currently selected in the
 notebook. Threshold-dependent tables are therefore a reproducible view of the

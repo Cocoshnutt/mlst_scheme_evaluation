@@ -10,6 +10,8 @@ workflows:
 - `notebooks/functional.py` runs the genome-dependent Phase 2 workflow. It
   validates assembly datasets, runs chewBBACA or MiST or imports chewBBACA results,
   displays normalized functional measurements, and exports an open bundle.
+  `python -m functional` runs the same library workflow from the command line
+  and can assess saved runs without starting Marimo.
 
 The notebooks share small library modules and stable identifiers, but they do
 not import or execute one another. Their caches remain independent. A future
@@ -246,7 +248,7 @@ downloaded again before explicit reconfirmation.
 | Saved bundle input | `functional/analysis_bundle.py`, `functional/saved_runs.py` | In-memory, versioned and checksummed restoration of normalized typing results. |
 | Saved-run comparisons | `functional/run_comparison.py` | Assembly-content matching, scheme and depth mappings, repeat checks, and open comparison ZIPs. |
 | Extended functional validation | `functional/validation.py` | Allelic distances, external Newick tree comparison, and known-group pair concordance. |
-| User interfaces | `notebooks/intrinsic.py`, `notebooks/functional.py` | Orchestration and interpretation, not scientific parsing. |
+| User interfaces | `notebooks/intrinsic.py`, `notebooks/functional.py`, `functional/cli.py`, `functional/cli_review.py` | Interactive and headless orchestration, not scientific parsing. |
 
 ## Cache and artifact rules
 

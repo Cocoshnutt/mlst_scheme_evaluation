@@ -217,7 +217,10 @@ Preserve these unless the user explicitly requests a semantic change:
   excluded from the notebook dropdown.
 - A valid coding allele has only A/C/G/T bases, a length divisible by three,
   a bacterial start codon (`ATG`, `GTG`, or `TTG`), a terminal stop codon, and
-  no earlier in-frame stop codon.
+  no earlier in-frame stop codon. Apply these rules to the complete sequence
+  at offset zero on either strand. Translate the passing strand; record
+  as-stored violation flags when neither strand passes. Do not orient raw
+  nucleotide alignments or rewrite source FASTA records.
 - `invalid_allele_count` is the requested sum of invalidity-category counts.
   One allele may contribute to multiple categories, so this value is not
   necessarily the number of distinct invalid records.
@@ -337,7 +340,7 @@ Legacy `.schema-*-cache.json` analysis files remain readable after the package
 terminology migration. New results are written only to the corresponding
 `.scheme-*-cache.json` filename.
 
-The shared static cache is version 1. It stores the one-pass,
+The shared static cache is version 2. It stores the one-pass,
 threshold-independent union of sequence lengths, base counts, CDS-validation
 counts, distinct translated-protein counts, exact-length frequencies, and
 locus distribution statistics. Existing information, statistics, and allele
@@ -346,27 +349,27 @@ cold request with no compatible projection builds the shared cache; subsequent
 missing projections must reuse it rather than rescan FASTA files. See
 `docs/static-analysis-cache.md` for the benchmark and decision record.
 
-The scheme-information cache is currently version 4 and the scheme-statistics
-cache is currently version 3; these versions add the raw nucleotide counts
-needed to reuse scheme-wide and per-locus GC-content calculations.
+The scheme-information cache is version 5 and the scheme-statistics
+cache is version 3. Only the information projection changes with CDS strand
+recognition; the statistics projection contains length and GC measurements.
 
-The scheme-allele-information cache is currently version 6. It stores
+The scheme-allele-information cache is version 7. It stores
 per-locus allele metrics, but no empty-sequence counts, within-locus duplicate
 counts, cross-locus shared-sequence hashes, or allele-identifier integrity
 metrics.
 
-The representative BSR cache is currently version 1. It stores
+The representative BSR cache is version 2. It stores
 threshold-independent per-allele BSR values and strongest directed
 inter-locus measurements so threshold changes reclassify results without
 rerunning BLASTp. Notebook tables use bounded previews and do not generate CSV
 downloads for this analysis.
 
-The alignment cache v4 keeps FFT-NS-2, FFT-NS-1, and Auto results in separate
+The alignment cache v5 keeps FFT-NS-2, FFT-NS-1, and Auto results in separate
 method namespaces. Version-one and version-two alignment caches migrate into
-the Auto namespace. Version-three caches retain their protein results and run
-only the nucleotide alignment needed to add polymorphism metrics. Preserve
-other strategy namespaces when checkpointing one strategy, and retry failed
-entries instead of treating them as reusable biological results.
+the Auto namespace. Versions one through four reuse compatible nucleotide
+results but recompute protein results for strand-aware CDS eligibility.
+Preserve other strategy namespaces when checkpointing one strategy, and retry
+failed entries instead of treating them as reusable biological results.
 
 When cached fields or their meaning change, increment the corresponding cache
 version. Keep writes atomic with a temporary file followed by replacement.

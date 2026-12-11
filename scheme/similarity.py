@@ -75,8 +75,8 @@ from .fasta import (
 from .resources import resolve_worker_count
 from .selection import select_allele_closest_to_modal_length
 from .sequence import (
-    evaluate_allele_sequence,
     is_eligible_iupac_dna_sequence,
+    is_valid_allele_sequence,
     translate_valid_allele,
 )
 
@@ -86,7 +86,7 @@ SCHEME_SIMILARITY_CACHE_FILENAMES = (
     SCHEME_SIMILARITY_CACHE_FILENAME,
     LEGACY_SIMILARITY_CACHE_FILENAME,
 )
-SCHEME_SIMILARITY_CACHE_VERSION = 2
+SCHEME_SIMILARITY_CACHE_VERSION = 3
 SIMILARITY_METHOD_IDENTIFIER = "blast-modal-length-selected-alleles-bsr-v2"
 DEFAULT_BLAST_EVALUE = 0.001
 DEFAULT_CANDIDATE_PARALOG_AMINO_ACID_IDENTITY_THRESHOLD_PERCENTAGE = 70.0
@@ -572,7 +572,7 @@ def _read_fasta_records(fasta_file_path: Path) -> tuple[_FastaRecord, ...]:
 
 def _is_valid_coding_sequence(normalized_sequence: str) -> bool:
     """Reuse the repository's four coding-sequence validation rules."""
-    return evaluate_allele_sequence(normalized_sequence).is_valid
+    return is_valid_allele_sequence(normalized_sequence)
 
 
 def _is_eligible_nucleotide_sequence(normalized_sequence: str) -> bool:

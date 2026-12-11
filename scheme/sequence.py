@@ -6,6 +6,10 @@ VALID_DNA_BASES = frozenset("ACGT")
 IUPAC_DNA_BASES = frozenset("ACGTRYSWKMBDHVN")
 BACTERIAL_START_CODONS = frozenset({"ATG", "GTG", "TTG"})
 STOP_CODONS = frozenset({"TAA", "TAG", "TGA"})
+_DNA_COMPLEMENT = str.maketrans("ACGT", "TGCA")
+_REVERSE_START_CODONS = frozenset(codon.translate(_DNA_COMPLEMENT)[::-1] for codon in BACTERIAL_START_CODONS)
+_REVERSE_STOP_CODONS = frozenset(codon.translate(_DNA_COMPLEMENT)[::-1] for codon in STOP_CODONS)
+CDS_STRAND_POLICY = "strict-either-strand-offset-zero"
 CODON_TO_AMINO_ACID = {
     "AAA": "K", "AAC": "N", "AAG": "K", "AAT": "N",
     "ACA": "T", "ACC": "T", "ACG": "T", "ACT": "T",
@@ -27,6 +31,7 @@ CODON_TO_AMINO_ACID = {
 
 __all__ = [
     "BACTERIAL_START_CODONS",
+    "CDS_STRAND_POLICY",
     "CODON_TO_AMINO_ACID",
     "IUPAC_DNA_BASES",
     "STOP_CODONS",
@@ -36,6 +41,7 @@ __all__ = [
     "contains_in_frame_stop_codon",
     "count_nucleotide_base_composition",
     "evaluate_allele_sequence",
+    "evaluate_allele_strands",
     "is_eligible_iupac_dna_sequence",
     "is_valid_allele_sequence",
     "normalize_nucleotide_sequence",
@@ -136,7 +142,7 @@ def contains_in_frame_stop_codon(normalized_allele_sequence: str) -> bool:
 def evaluate_allele_sequence(
     normalized_allele_sequence: str,
 ) -> AlleleSequenceValidation:
-    """Evaluate the four CDS rules for an already normalized sequence."""
+    """Evaluate the four CDS rules in the supplied orientation, at offset zero."""
     return AlleleSequenceValidation(
         has_incomplete_orf=len(normalized_allele_sequence) % 3 != 0,
         has_ambiguous_bases=not set(normalized_allele_sequence).issubset(
@@ -152,11 +158,39 @@ def evaluate_allele_sequence(
     )
 
 
+def _has_reverse_cds_boundaries(normalized_allele_sequence: str) -> bool:
+    return (
+        normalized_allele_sequence[:3] in _REVERSE_STOP_CODONS
+        and normalized_allele_sequence[-3:] in _REVERSE_START_CODONS
+    )
+
+
+def evaluate_allele_strands(
+    normalized_allele_sequence: str,
+) -> tuple[str, AlleleSequenceValidation]:
+    """Return the passing CDS in coding orientation, or the as-stored faults.
+
+    Input must be normalized. Try only intact sequences at offset zero; do not
+    combine flags across strands or infer strand for a record that fails both.
+    """
+    forward = evaluate_allele_sequence(normalized_allele_sequence)
+    if (
+        not forward.is_valid
+        and not forward.has_incomplete_orf
+        and not forward.has_ambiguous_bases
+        and _has_reverse_cds_boundaries(normalized_allele_sequence)
+    ):
+        reverse_sequence = normalized_allele_sequence.translate(_DNA_COMPLEMENT)[::-1]
+        reverse = evaluate_allele_sequence(reverse_sequence)
+        if reverse.is_valid:
+            return reverse_sequence, reverse
+    return normalized_allele_sequence, forward
+
+
 def is_valid_allele_sequence(allele_sequence: str) -> bool:
-    """Return whether an allele passes every coding-sequence rule."""
-    return evaluate_allele_sequence(
-        normalize_nucleotide_sequence(allele_sequence)
-    ).is_valid
+    """Return whether the intact allele passes strict CDS rules on either strand."""
+    _, validation = evaluate_allele_strands(normalize_nucleotide_sequence(allele_sequence))
+    return validation.is_valid
 
 
 def is_eligible_iupac_dna_sequence(
@@ -171,10 +205,12 @@ def is_eligible_iupac_dna_sequence(
 def translate_valid_allele(allele_sequence: str) -> str:
     """Translate a valid CDS, normalizing its bacterial start codon to M.
 
-    The caller must supply a sequence that passes :func:`evaluate_allele_sequence`.
+    The caller must supply a sequence that passes :func:`is_valid_allele_sequence`.
     The terminal stop codon is deliberately omitted from the returned protein.
     """
     normalized_allele_sequence = normalize_nucleotide_sequence(allele_sequence)
+    if _has_reverse_cds_boundaries(normalized_allele_sequence):
+        normalized_allele_sequence = normalized_allele_sequence.translate(_DNA_COMPLEMENT)[::-1]
     translated_amino_acids = ["M"]
     translated_amino_acids.extend(
         CODON_TO_AMINO_ACID[

@@ -3,7 +3,7 @@
 from collections import Counter
 
 from .fasta import FastaRecord
-from .sequence import evaluate_allele_sequence, is_eligible_iupac_dna_sequence
+from .sequence import is_eligible_iupac_dna_sequence, is_valid_allele_sequence
 
 __all__ = [
     "select_allele_closest_to_modal_length",
@@ -42,7 +42,7 @@ def select_allele_closest_to_modal_length(
         ),
     ):
         is_eligible = (
-            evaluate_allele_sequence(fasta_record.sequence).is_valid
+            is_valid_allele_sequence(fasta_record.sequence)
             if require_valid_coding_sequence
             else is_eligible_iupac_dna_sequence(fasta_record.sequence)
         )

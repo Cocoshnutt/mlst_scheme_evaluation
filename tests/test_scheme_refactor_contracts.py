@@ -16,7 +16,12 @@ from scheme.allele_info import get_scheme_allele_information
 from scheme.fasta import iterate_fasta_records, read_fasta_records
 from scheme.info import get_scheme_information
 from scheme.selection import select_allele_closest_to_modal_length
-from scheme.sequence import evaluate_allele_sequence, translate_valid_allele
+from scheme.sequence import (
+    evaluate_allele_sequence,
+    evaluate_allele_strands,
+    is_valid_allele_sequence,
+    translate_valid_allele,
+)
 from scheme.stats import get_scheme_statistics
 
 
@@ -99,6 +104,23 @@ class SequenceContractTest(unittest.TestCase):
         self.assertEqual(translate_valid_allele("TTGGGGTGA"), "MG")
         self.assertEqual(translate_valid_allele("ATGTAA"), "M")
 
+    def test_reverse_strand_requires_an_intact_cds(self) -> None:
+        """Use the passing strand for translation; do not rescue invalid frames."""
+        stored = "TTAAGCCAT"
+        self.assertFalse(evaluate_allele_sequence(stored).is_valid)
+        oriented, validation = evaluate_allele_strands(stored)
+        self.assertEqual(oriented, "ATGGCTTAA")
+        self.assertTrue(validation.is_valid)
+        self.assertTrue(is_valid_allele_sequence("tta agc cat"))
+        self.assertEqual(translate_valid_allele(stored), "MA")
+        for invalid in ("ATTAAGCCAT", "TTANGCCAT", "TTAGGGTTACAT", "TTATTTCAG"):
+            with self.subTest(sequence=invalid):
+                self.assertFalse(is_valid_allele_sequence(invalid))
+                self.assertEqual(
+                    evaluate_allele_strands(invalid),
+                    (invalid, evaluate_allele_sequence(invalid)),
+                )
+
     def test_shared_selection_uses_shortest_mode_and_fasta_order(self) -> None:
         """Keep the representative rule independent of BLAST modules."""
         records = tuple(
@@ -107,7 +129,7 @@ class SequenceContractTest(unittest.TestCase):
                     ">long\n",
                     "ATGAAAAAATAA\n",
                     ">first_short\n",
-                    "ATGCCCTAA\n",
+                    "TTAGGGCAT\n",
                     ">second_short\n",
                     "ATGGGGTAA\n",
                 )
@@ -125,6 +147,20 @@ class SequenceContractTest(unittest.TestCase):
 
 class PublicResultGoldenContractTest(unittest.TestCase):
     """Lock representative static public results before moving primitives."""
+
+    def test_static_counts_reverse_and_forward_records_once_each(self) -> None:
+        """Count records without splitting the same protein by stored orientation."""
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            root = Path(temporary_directory)
+            (root / "locus.fasta").write_text(
+                ">forward\nATGGCTTAA\n>reverse\nTTAAGCCAT\n", encoding="utf-8"
+            )
+            info = get_scheme_information(root, minimum_sequence_length=0)
+            (locus,) = get_scheme_allele_information(root, minimum_sequence_length=0)
+        self.assertEqual(info.valid_allele_count, 2)
+        self.assertEqual(info.invalid_allele_count, 0)
+        self.assertEqual(locus.valid_allele_count, 2)
+        self.assertEqual(locus.distinct_protein_allele_count, 1)
 
     def test_static_public_results_match_golden_fixture(self) -> None:
         """Preserve counts, denominators, names, and threshold boundaries."""

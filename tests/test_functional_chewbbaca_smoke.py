@@ -2,11 +2,14 @@
 
 import hashlib
 import shutil
+import subprocess
+import sys
 import tarfile
 import tempfile
 import unittest
 from pathlib import Path
 
+from functional.analysis_bundle import load_functional_analysis_runs
 from functional.cache import SchemeContentFingerprint
 from functional.chewbbaca import (
     prepare_chewbbaca_schema,
@@ -64,7 +67,9 @@ class ChewBBACARealCommandSmokeTest(unittest.TestCase):
                     checksum_cache_write_error=None,
                 ),
             )
-            assembly_path = root / "sample.fa"
+            assembly_directory = root / "assemblies"
+            assembly_directory.mkdir()
+            assembly_path = assembly_directory / "sample.fa"
             background_codons = (
                 "GAA",
                 "AAC",
@@ -136,6 +141,46 @@ class ChewBBACARealCommandSmokeTest(unittest.TestCase):
             native_result_filenames = {
                 path.name for path in native_directories[0].iterdir()
             }
+
+            metadata = root / "metadata"
+            metadata.mkdir()
+            (metadata / "scheme_sources.toml").write_text(
+                'schema_version = 1\n[[schemes]]\nscheme_id = "cgmlst-smoke"\n'
+                'scheme_type = "cgMLST"\norganism_label = "Synthetic"\n'
+                'archive_path = "scheme.tar.gz"\n',
+                encoding="utf-8",
+            )
+            output = root / "analysis.zip"
+            completed = subprocess.run(
+                [
+                    sys.executable,
+                    "-m",
+                    "functional",
+                    "run",
+                    "--caller",
+                    "chewbbaca",
+                    "--workers",
+                    "1",
+                    "--repository-root",
+                    str(root),
+                    "--scheme",
+                    "cgmlst-smoke",
+                    "--assembly-dir",
+                    str(assembly_directory),
+                    "--cache-dir",
+                    str(cache_path),
+                    "--output",
+                    str(output),
+                ],
+                cwd=Path(__file__).resolve().parents[1],
+                capture_output=True,
+                check=False,
+                text=True,
+                timeout=60,
+            )
+            self.assertEqual(completed.returncode, 0, completed.stderr)
+            (cli_result,) = load_functional_analysis_runs(output.read_bytes()).values()
+            self.assertEqual(cli_result.sample_statuses[0].state, "success")
 
         self.assertEqual(prepared.callable_locus_ids, ("locus-a",))
         self.assertEqual(reused_prepared.cache_status, "hit")

@@ -26,14 +26,14 @@ from .fasta import (
 from .sequence import (
     CODON_TO_AMINO_ACID,
     AlleleSequenceValidation,
-    evaluate_allele_sequence,
+    evaluate_allele_strands,
 )
 
 SCHEME_ALLELE_INFORMATION_CACHE_FILENAME = ".scheme-allele-information-cache.json"
 SCHEME_ALLELE_INFORMATION_CACHE_FILENAMES = (
     SCHEME_ALLELE_INFORMATION_CACHE_FILENAME,
 )
-SCHEME_ALLELE_INFORMATION_CACHE_VERSION = 6
+SCHEME_ALLELE_INFORMATION_CACHE_VERSION = 7
 
 __all__ = [
     "CODON_TO_AMINO_ACID",
@@ -132,7 +132,8 @@ class _CachedSchemeAlleleAnalysis:
 
 _resolve_scheme_directory_path = resolve_scheme_directory_path
 _find_allele_file_paths = find_locus_fasta_paths
-_evaluate_allele_sequence = evaluate_allele_sequence
+def _evaluate_allele_sequence(normalized_allele_sequence: str) -> AlleleSequenceValidation:
+    return evaluate_allele_strands(normalized_allele_sequence)[1]
 _create_source_signature = create_fasta_source_signature
 
 

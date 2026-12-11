@@ -10,6 +10,7 @@ import re
 import tempfile
 import unittest
 import zipfile
+from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -180,6 +181,27 @@ notes = "Historical source details are not yet known."
             ),
             created_at=datetime(2026, 11, 19, 12, 0, tzinfo=UTC),
         )
+
+    def test_statistics_locus_ids_join_allele_information(self) -> None:
+        names = ("nested/locus.v1", "other/locus.v1")
+        self.locus_statistics = (
+            replace(self.locus_statistics[0], locus_name=f"{names[0]}.fasta"),
+            replace(self.locus_statistics[0], locus_name=f"{names[1]}.fna.gz"),
+        )
+        self.allele_information = tuple(
+            replace(self.allele_information[0], locus_name=name) for name in names
+        )
+        self.scheme_information = replace(self.scheme_information, locus_count=2, allele_count=4)
+        bundle = self._create_bundle(self._create_overview())
+
+        with zipfile.ZipFile(io.BytesIO(bundle)) as bundle_zip:
+            for table in ("locus_statistics.tsv", "locus_allele_information.tsv"):
+                rows = csv.DictReader(
+                    io.StringIO(bundle_zip.read(table).decode("utf-8")),
+                    dialect="excel-tab",
+                )
+                self.assertEqual(tuple(row["locus_name"] for row in rows), names)
+        self.assertEqual(self.locus_statistics[1].locus_name, "other/locus.v1.fna.gz")
 
     def test_static_bundle_is_explicitly_partial_and_self_verifying(self) -> None:
         bundle = self._create_bundle(self._create_overview())

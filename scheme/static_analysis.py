@@ -27,7 +27,7 @@ from .fasta import (
 from .sequence import (
     NucleotideBaseComposition,
     count_nucleotide_base_composition,
-    evaluate_allele_sequence,
+    evaluate_allele_strands,
     normalize_nucleotide_sequence,
     translate_valid_allele,
 )
@@ -37,9 +37,9 @@ SCHEME_STATIC_ANALYSIS_CACHE_FILENAME = ".scheme-static-analysis-cache.json"
 SCHEME_STATIC_ANALYSIS_CACHE_FILENAMES = (
     SCHEME_STATIC_ANALYSIS_CACHE_FILENAME,
 )
-SCHEME_STATIC_ANALYSIS_CACHE_VERSION = 1
+SCHEME_STATIC_ANALYSIS_CACHE_VERSION = 2
 SCHEME_STATIC_ANALYSIS_METHOD_IDENTIFIER = (
-    "recursive-locus-fasta-static-analysis-v1"
+    "recursive-locus-fasta-static-analysis-v2"
 )
 
 __all__ = [
@@ -137,14 +137,12 @@ def _analyze_locus(
         excluded_nucleotide_base_count += (
             nucleotide_base_composition.excluded_nucleotide_base_count
         )
-        allele_sequence_validation = evaluate_allele_sequence(
+        coding_sequence, allele_sequence_validation = evaluate_allele_strands(
             normalized_allele_sequence
         )
         if allele_sequence_validation.is_valid:
             valid_allele_count += 1
-            distinct_protein_alleles.add(
-                translate_valid_allele(normalized_allele_sequence)
-            )
+            distinct_protein_alleles.add(translate_valid_allele(coding_sequence))
         if allele_sequence_validation.has_incomplete_orf:
             incomplete_orf_allele_count += 1
         if allele_sequence_validation.has_ambiguous_bases:

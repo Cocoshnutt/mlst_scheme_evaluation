@@ -13,7 +13,7 @@ import io
 import platform
 import tomllib
 import zipfile
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 from datetime import UTC, datetime
 from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
@@ -31,6 +31,8 @@ from .bsr import (
 from .bundle_io import UNAVAILABLE_TSV_VALUE
 from .bundle_io import dataclass_rows_to_tsv as _dataclass_rows_to_tsv
 from .bundle_io import json_bytes as _json_bytes
+from .fasta import remove_fasta_filename_suffix
+from .sequence import CDS_STRAND_POLICY
 from .similarity import (
     CandidateParalogousLocusPair,
     CandidateParalogThresholds,
@@ -368,6 +370,7 @@ def _create_operational_provenance(
         "analyses": {
             "static": {
                 "method_identifier": SCHEME_STATIC_ANALYSIS_METHOD_IDENTIFIER,
+                "cds_strand_policy": CDS_STRAND_POLICY,
                 "tool_versions": {},
                 "cache_reuse": "not_recorded_by_current_result_types",
             },
@@ -630,7 +633,10 @@ def create_intrinsic_evaluation_bundle(
         "summary.json": _json_bytes(_create_summary(intrinsic_scheme_overview)),
         "locus_statistics.tsv": _dataclass_rows_to_tsv(
             LocusStatistics,
-            locus_statistics,
+            (
+                replace(row, locus_name=remove_fasta_filename_suffix(row.locus_name))
+                for row in locus_statistics
+            ),
         ),
         "locus_allele_information.tsv": _dataclass_rows_to_tsv(
             LocusAlleleInformation,

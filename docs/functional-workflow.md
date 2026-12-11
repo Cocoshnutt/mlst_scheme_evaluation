@@ -496,6 +496,14 @@ can define a verified one-to-one map for direct comparisons. Record its origin
 with the experiment. No automatic mapping is inferred. Test pairings can use
 synthetic sample identifiers and depths; they do not measure real depth effects.
 
+For nested or overlapping schemes, report the verified number of shared loci
+and each scheme's denominator. Full-scheme completeness and distances are
+useful, but not independent evidence: they can reuse many of the same loci.
+Use the verified map to compare calls on shared loci, and report a
+non-overlapping-locus sensitivity analysis separately if the question is what
+the additional loci contribute. Do not remove shared loci from the default
+full-scheme summaries.
+
 ## Extended validation of saved results
 
 Select a retained typing run under **Extended validation** for the pairwise

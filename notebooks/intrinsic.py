@@ -898,11 +898,12 @@ def _(
                     "How this is measured": mo.md("""
             A valid coding allele uses only A/C/G/T and has a length divisible
             by three, a bacterial start codon (ATG, GTG or TTG), a terminal
-            stop codon and no earlier in-frame stop. We count each FASTA
-            record once as DNA, then count unique translations of valid
-            coding alleles as distinct proteins. Invalid or untranslatable
-            alleles add no proteins. The minimum length setting only changes
-            the count below that length, not these coding checks.
+            stop codon and no earlier in-frame stop. An intact record can pass
+            as stored or on its reverse complement, without trimming or shifting
+            the frame. We count each FASTA record once as DNA and use the passing
+            strand for protein translation. A pass does not verify gene function.
+            Records that fail both ways retain their as-stored problem flags.
+            The minimum length setting does not affect these coding checks.
 
             Use the table's column menu or ZIP for individual problem categories.
         """)

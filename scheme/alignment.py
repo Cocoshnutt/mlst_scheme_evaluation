@@ -62,7 +62,7 @@ from .fasta import (
 from .resources import resolve_worker_count
 from .sequence import (
     IUPAC_DNA_BASES,
-    evaluate_allele_sequence,
+    is_valid_allele_sequence,
     normalize_nucleotide_sequence,
     translate_valid_allele,
 )
@@ -73,7 +73,7 @@ SCHEME_ALIGNMENT_CACHE_FILENAMES = (
     SCHEME_ALIGNMENT_CACHE_FILENAME,
     LEGACY_ALIGNMENT_CACHE_FILENAME,
 )
-SCHEME_ALIGNMENT_CACHE_VERSION = 4
+SCHEME_ALIGNMENT_CACHE_VERSION = 5
 SCHEME_ALIGNMENT_CACHE_CHECKPOINT_LOCUS_INTERVAL = 10
 SCHEME_ALIGNMENT_CACHE_CHECKPOINT_SECONDS = 5.0
 DEFAULT_AMINO_ACID_GAP_WARNING_THRESHOLD_PERCENTAGE = 5.0
@@ -265,6 +265,7 @@ class _CachedLocusAlignment:
     modification_time_ns: int
     locus_statistics: LocusAlignmentStatistics
     nucleotide_polymorphism_metrics_calculated: bool
+    protein_strand_aware: bool = True
 
 
 @dataclass(frozen=True)
@@ -401,7 +402,6 @@ _resolve_scheme_directory_path = resolve_scheme_directory_path
 _is_fasta_file = is_fasta_file
 _find_allele_file_paths = find_locus_fasta_paths
 _remove_fasta_filename_suffix = remove_fasta_filename_suffix
-_evaluate_allele_sequence = evaluate_allele_sequence
 _translate_valid_allele = translate_valid_allele
 
 
@@ -699,7 +699,7 @@ def _analyze_locus(
     amino_acid_sequences = tuple(
         _translate_valid_allele(normalized_allele_sequence)
         for normalized_allele_sequence in normalized_allele_sequences
-        if _evaluate_allele_sequence(normalized_allele_sequence).is_valid
+        if is_valid_allele_sequence(normalized_allele_sequence)
     )
     cached_locus_statistics = (
         cached_locus_alignment.locus_statistics
@@ -731,7 +731,9 @@ def _analyze_locus(
         )
 
     can_reuse_amino_acid_alignment = bool(
-        cached_locus_statistics is not None
+        cached_locus_alignment is not None
+        and cached_locus_alignment.protein_strand_aware
+        and cached_locus_statistics is not None
         and cached_locus_statistics.amino_acid_alignment_status
         != ALIGNMENT_STATUS_FAILED
     )
@@ -878,7 +880,7 @@ def _read_cached_alignment_cache(
     try:
         cached_data = json.loads(cache_file_path.read_text(encoding="utf-8"))
         cache_version = int(cached_data["cache_version"])
-        if cache_version in (3, SCHEME_ALIGNMENT_CACHE_VERSION):
+        if cache_version in (3, 4, SCHEME_ALIGNMENT_CACHE_VERSION):
             method_caches = {
                 str(alignment_method_identifier): _CachedAlignmentMethod(
                     mafft_version=str(dict(method_data)["mafft_version"]),
@@ -923,6 +925,7 @@ def _read_cached_alignment_cache(
                     modification_time_ns=int(modification_time_ns),
                     locus_statistics=_deserialize_locus_statistics(dict(locus_data)),
                     nucleotide_polymorphism_metrics_calculated=False,
+                    protein_strand_aware=False,
                 )
         else:
             return None
@@ -957,8 +960,11 @@ def _deserialize_cached_locus_entries(
             nucleotide_polymorphism_metrics_calculated=bool(
                 parsed_locus_entry_data.get(
                     "nucleotide_polymorphism_metrics_calculated",
-                    cache_version >= SCHEME_ALIGNMENT_CACHE_VERSION,
+                    cache_version >= 4,
                 )
+            ),
+            protein_strand_aware=(
+                cache_version >= 5 and parsed_locus_entry_data.get("protein_strand_aware") is True
             ),
         )
     return locus_entries
@@ -983,6 +989,7 @@ def _write_cached_alignment_cache(
                             cached_locus_alignment.modification_time_ns
                         ),
                         "statistics": asdict(cached_locus_alignment.locus_statistics),
+                        "protein_strand_aware": cached_locus_alignment.protein_strand_aware,
                         "nucleotide_polymorphism_metrics_calculated": (
                             cached_locus_alignment.nucleotide_polymorphism_metrics_calculated
                         ),
@@ -1030,6 +1037,7 @@ def _is_reusable_cached_locus(
         )
         and locus_statistics.nucleotide_alignment_status != ALIGNMENT_STATUS_FAILED
         and locus_statistics.amino_acid_alignment_status != ALIGNMENT_STATUS_FAILED
+        and cached_locus_alignment.protein_strand_aware
         and (
             cached_locus_alignment.nucleotide_polymorphism_metrics_calculated
             or locus_statistics.nucleotide_alignment_status
@@ -1061,6 +1069,7 @@ def _mark_nucleotide_polymorphism_metrics_calculated(
         modification_time_ns=cached_locus_alignment.modification_time_ns,
         locus_statistics=cached_locus_alignment.locus_statistics,
         nucleotide_polymorphism_metrics_calculated=True,
+        protein_strand_aware=cached_locus_alignment.protein_strand_aware,
     )
 
 

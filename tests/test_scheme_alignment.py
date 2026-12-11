@@ -1011,25 +1011,19 @@ class AlignmentCacheTest(unittest.TestCase):
             migrated_cache["methods"],
         )
 
-    def test_version_three_cache_reuses_protein_while_upgrading_nucleotide(self) -> None:
-        """Run only nucleotide MAFFT when adding polymorphism to a v3 locus."""
+    def test_version_four_cache_reuses_dna_and_refreshes_protein(self) -> None:
+        """Refresh forward-only proteins without rerunning unchanged DNA."""
         with tempfile.TemporaryDirectory() as temporary_directory:
             scheme_directory_path = Path(temporary_directory)
             allele_file_path = scheme_directory_path / "locus.fasta"
             allele_file_path.write_text(
-                ">allele_1\nATGTAA\n>allele_2\nATGAAATAA\n",
+                ">allele_1\nATGTAA\n>reverse\nTTATTTCAT\n",
                 encoding="utf-8",
             )
             allele_file_status = allele_file_path.stat()
             legacy_locus_statistics = asdict(_make_locus_statistics("locus"))
-            for field_name in (
-                "nucleotide_callable_site_count",
-                "nucleotide_polymorphic_site_count",
-                "nucleotide_polymorphic_site_percentage",
-            ):
-                legacy_locus_statistics.pop(field_name)
-            version_three_cache = {
-                "cache_version": 3,
+            version_four_cache = {
+                "cache_version": 4,
                 "methods": {
                     ALIGNMENT_METHOD_IDENTIFIER: {
                         "mafft_version": "MAFFT test version",
@@ -1046,18 +1040,15 @@ class AlignmentCacheTest(unittest.TestCase):
                 },
             }
             (scheme_directory_path / SCHEME_ALIGNMENT_CACHE_FILENAME).write_text(
-                json.dumps(version_three_cache),
+                json.dumps(version_four_cache),
                 encoding="utf-8",
             )
-            nucleotide_metrics = _AlignmentMetrics(
+            protein_metrics = _AlignmentMetrics(
                 status=ALIGNMENT_STATUS_ALIGNED,
-                alignment_length=9,
-                gap_character_count=3,
-                gap_proportion_percentage=100 / 6,
+                alignment_length=2,
+                gap_character_count=1,
+                gap_proportion_percentage=25.0,
                 error=None,
-                nucleotide_callable_site_count=9,
-                nucleotide_polymorphic_site_count=1,
-                nucleotide_polymorphic_site_percentage=100 / 9,
             )
 
             with (
@@ -1067,7 +1058,7 @@ class AlignmentCacheTest(unittest.TestCase):
                 ),
                 patch(
                     "scheme.alignment._run_mafft_alignment",
-                    return_value=nucleotide_metrics,
+                    return_value=protein_metrics,
                 ) as run_mafft_alignment,
             ):
                 alignment_analysis = get_scheme_alignment_analysis(
@@ -1085,19 +1076,17 @@ class AlignmentCacheTest(unittest.TestCase):
         run_mafft_alignment.assert_called_once()
         self.assertEqual(
             run_mafft_alignment.call_args.kwargs["sequence_type"],
-            "nucleotide",
+            "amino_acid",
         )
+        self.assertEqual(run_mafft_alignment.call_args.args[0], ("M", "MK"))
         locus_statistics = alignment_analysis.locus_statistics[0]
-        self.assertEqual(locus_statistics.nucleotide_polymorphic_site_count, 1)
-        self.assertEqual(locus_statistics.amino_acid_alignment_length, 2)
+        self.assertEqual(locus_statistics.nucleotide_polymorphic_site_count, 0)
+        self.assertEqual(locus_statistics.amino_acid_gap_proportion_percentage, 25.0)
         upgraded_locus_cache = upgraded_cache["methods"][
             ALIGNMENT_METHOD_IDENTIFIER
         ]["loci"]["locus.fasta"]
-        self.assertTrue(
-            upgraded_locus_cache[
-                "nucleotide_polymorphism_metrics_calculated"
-            ]
-        )
+        self.assertTrue(upgraded_locus_cache["nucleotide_polymorphism_metrics_calculated"])
+        self.assertTrue(upgraded_locus_cache["protein_strand_aware"])
 
     def test_empty_scheme_returns_empty_analysis_and_summary(self) -> None:
         """Handle a scheme with no recognized locus FASTA files."""

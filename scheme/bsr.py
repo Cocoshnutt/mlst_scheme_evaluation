@@ -50,7 +50,7 @@ from .fasta import (
 )
 from .resources import resolve_worker_count
 from .selection import select_allele_closest_to_modal_length
-from .sequence import evaluate_allele_sequence, translate_valid_allele
+from .sequence import is_valid_allele_sequence, translate_valid_allele
 from .similarity import (
     DEFAULT_BLAST_EVALUE,
     DEFAULT_SAME_GENE_BLAST_SCORE_RATIO_THRESHOLD,
@@ -69,7 +69,7 @@ SCHEME_REPRESENTATIVE_BSR_CACHE_FILENAMES = (
     SCHEME_REPRESENTATIVE_BSR_CACHE_FILENAME,
     LEGACY_REPRESENTATIVE_BSR_CACHE_FILENAME,
 )
-SCHEME_REPRESENTATIVE_BSR_CACHE_VERSION = 1
+SCHEME_REPRESENTATIVE_BSR_CACHE_VERSION = 2
 REPRESENTATIVE_BSR_METHOD_IDENTIFIER = (
     "blastp-modal-length-representative-vs-valid-alleles-bsr-v1"
 )
@@ -115,7 +115,7 @@ def _read_fasta_records(fasta_file_path: Path) -> tuple[FastaRecord, ...]:
 
 def _is_valid_coding_sequence(normalized_sequence: str) -> bool:
     """Return whether a normalized allele passes every CDS rule."""
-    return evaluate_allele_sequence(normalized_sequence).is_valid
+    return is_valid_allele_sequence(normalized_sequence)
 
 
 def _select_allele_closest_to_modal_length(

@@ -155,6 +155,8 @@ assessments. Download first to keep them. The
 MiST setup, comparison requirements, and output details. See
 [`ARCHITECTURE.md`](ARCHITECTURE.md) and the
 [extension guide](docs/adding-an-analysis.md) for developer details.
+For headless typing, native result import, and LSF batch jobs, see the
+[functional CLI guide](docs/functional-cli.md).
 
 ## Intrinsic evaluation usage
 
@@ -313,7 +315,13 @@ supporting plots in **More views**. `scheme/stats.py` calculates and caches
 these measurements; `scheme/charts.py` builds the plots.
 
 **Coding quality and diversity** shows a searchable, paginated summary per
-locus. The full bundle retains the detailed coding fields from
+locus. An intact allele passes strict CDS validation if either the sequence as
+stored or its reverse complement passes at offset zero. No bases are trimmed,
+start or stop rules are not relaxed, and the passing strand is used for protein
+translation. Records that fail both ways report the original orientation's
+violation flags. This measures CDS conformance, not biological functionality.
+Exports made with forward-only validation should be regenerated before comparing
+coding or protein metrics. The full bundle retains the detailed coding fields from
 `scheme/allele_info.py`. Changing the minimum allele length reuses cached
 static metrics. The module can also emit its detailed results as JSON:
 
